@@ -43,11 +43,6 @@ temp/
 .__*
 __probe.txt
 
-# ── Rem tangan deploy otomatis ──
-# Kalau berkas ini ada, tools/auto-deploy.sh berhenti bekerja.
-# Sifatnya sementara & personal, jadi tidak perlu ikut ke GitHub.
-.deploy-pause
-
 # ── Berkas sementara Vite (muncul saat build, aman dihapus) ──
 vite.config.js.timestamp-*
 vite.config.*.timestamp-*
@@ -81,7 +76,7 @@ apps-script/.deploy-manual-needed
 dokumen-internal/
 
 # ── Berkas sementara Google Drive (folder repo ada di Drive) ──
-# 9 Des 2026: tools/auto-deploy.sh menjalankan `git add -A`, sehingga
+# 9 Des 2026: auto-deploy Mac lama (sudah dihapus) menjalankan `git add -A`, sehingga
 # folder sementara unggahan Drive ikut ter-commit ke repo PUBLIK ini,
 # termasuk salinan Code.js backend lengkap dengan SECRET_KEY.
 .tmp.driveupload/

@@ -57,7 +57,8 @@ npm run dev      # http://localhost:5173
 ├── public/                    # symlink → images/ dan cvs/
 ├── images/                    # Aset asli + versi .webp
 ├── cvs/                       # CV anggota tim (PDF)
-├── apps-script/Code.gs        # Backend penerima form
+├── apps-script/README.md      # Penunjuk ke repo privat backend
+├── docs/arsip/                # Dokumen lama (CUTOVER.md)
 └── .github/workflows/         # Deploy otomatis
 ```
 
@@ -96,7 +97,7 @@ Bila hasil WebP-nya justru lebih besar, daftarkan path aslinya ke `NO_WEBP` di `
 
 ## Formulir
 
-Seluruh form melewati `submitForm()` di `src/lib/api.js`, yang membaca respons asli dari server dan menampilkan pesan gagal yang sebenarnya. Ini memerlukan Apps Script yang mengembalikan JSON — lihat `apps-script/Code.gs` dan bagian 4 di [SETUP.md](SETUP.md).
+Seluruh form melewati `submitForm()` di `src/lib/api.js`, yang membaca respons asli dari server dan menampilkan pesan gagal yang sebenarnya. Ini memerlukan Apps Script yang mengembalikan JSON. Kode backend ada di repo privat `torgas-backend`; lihat [apps-script/README.md](apps-script/README.md) dan bagian 4 di [SETUP.md](SETUP.md).
 
 ## Halaman
 
