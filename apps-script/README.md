@@ -1,21 +1,18 @@
 # Backend Apps Script
 
-Skrip backend **sengaja tidak disimpan di repositori ini.**
+Kode backend **tidak disimpan di repositori publik ini.** Kodenya ada di repo **privat**
+[`torgasblueenergy-ADMIN/torgas-backend`](https://github.com/torgasblueenergy-ADMIN/torgas-backend)
+(folder `apps-script/`), karena memuat `SECRET_KEY`, ID Sheet/Drive, dan email pengurus.
 
-## Alasannya
+## Cara mengubah backend (sejak 9 Des 2026)
 
-Repositori ini **publik**. Skrip backend memuat nilai yang tidak boleh terbaca umum:
+1. Ubah `apps-script/Code.js` di repo `torgas-backend`, lalu commit ke `main`.
+2. Workflow **Deploy Apps Script** di repo itu menjalankan `clasp push -f`, lalu
+   `clasp deploy -i <deployment yang sama>`. URL `/exec` di `src/config.js` **tidak berubah**.
+3. **Jangan menyunting lewat editor Apps Script.** Perubahan di sana tertimpa deploy berikutnya.
+   Kalau terlanjur, jalankan workflow **Tarik kode Apps Script ke repo** di `torgas-backend` (membuka PR).
 
-| Nilai | Kalau bocor |
-| ----- | ----------- |
-| `SECRET_KEY` | Siapa pun bisa menghitung sendiri token approve/reject, lalu **menyetujui atau menolak pengajuan orang lain** tanpa akses email admin. Ini yang paling berbahaya. |
-| `SPREADSHEET_ID` | ID Sheet berisi data pribadi pelamar |
-| `DRIVE_FOLDER_ID` | Folder berisi berkas CV pelamar |
-| `ADMIN_EMAILS`, `RAB_CC_EMAILS` | Alamat email pribadi pengurus |
-
-Skrip lengkapnya berada di **Apps Script**, yang punya riwayat versinya sendiri lewat Deploy → Manage deployments.
-
-Buka lewat: Spreadsheet → **Extensions** → **Apps Script**
+Kredensial clasp tersimpan sebagai secret `CLASPRC_JSON`.
 
 ## Kontrak dengan website
 
@@ -70,6 +67,8 @@ Balasan sudah berbentuk siap tampil (`displayDate`, `statusBadge`, `activityStyl
 4. **Deploy** → Web app → Execute as: **Me** → Who has access: **Anyone**
 5. Salin URL `/exec` ke dua tempat: `WEB_APP_URL` di `Code.gs` dan `WEBAPI_URL` di `src/config.js`
 6. Deploy ulang (**New version**) agar `WEB_APP_URL` yang baru terpakai
+
+> Pemasangan pertama ini hanya untuk proyek Apps Script baru. Untuk perubahan rutin, pakai alur `torgas-backend` di atas.
 
 ## Fungsi bantu di Apps Script
 
