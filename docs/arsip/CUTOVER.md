@@ -1,3 +1,5 @@
+> **ARSIP, tidak berlaku lagi.** Peralihan ke desain baru sudah selesai: situs ini tayang di torgasblueenergy.com sejak 4 Agustus 2026 lewat `.github/workflows/deploy.yml`. Dokumen ini disimpan hanya sebagai catatan sejarah.
+
 # Rencana Penggantian Situs — torgasblueenergy.com
 
 Situs **sudah hidup** dengan desain lama di GitHub Pages. Dokumen ini mengatur cara menggantinya dengan desain baru tanpa merusak apa pun.
