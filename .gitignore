@@ -79,3 +79,13 @@ apps-script/.deploy-manual-needed
 # repositori ini terhubung ke GitHub, sedangkan isi map ini berisi
 # kunci jawaban wawancara dan catatan penilaian kandidat.
 dokumen-internal/
+
+# ── Berkas sementara Google Drive (folder repo ada di Drive) ──
+# 9 Des 2026: tools/auto-deploy.sh menjalankan `git add -A`, sehingga
+# folder sementara unggahan Drive ikut ter-commit ke repo PUBLIK ini,
+# termasuk salinan Code.js backend lengkap dengan SECRET_KEY.
+.tmp.driveupload/
+.tmp.drivedownload/
+*.gdoc
+*.gsheet
+.~lock.*
