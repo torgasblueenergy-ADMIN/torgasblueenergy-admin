@@ -1,0 +1,197 @@
+# -*- coding: utf-8 -*-
+"""Normalisasi data pelamar Career Torgas Blue Energy (putaran 19-25 Nov 2026).
+
+Masukan : pelamar.txt  -> nama|kode|jenjang|universitas|prodi|tahun
+Keluaran: data.json    -> sama, ditambah kampus kanonik, pulau, negara, rumpun prodi
+
+Nama kampus diketik sendiri oleh pelamar, jadi satu kampus bisa muncul dengan
+beberapa ejaan ("Universitas Diponegoro" / "Diponegoro University" /
+"Universitas DIponegoro"). PETA_KAMPUS di bawah menyatukan ejaan-ejaan itu.
+Pulau dan negara TIDAK ditanyakan di formulir; keduanya diturunkan dari lokasi
+kampus, jadi sifatnya dugaan, bukan domisili atau kewarganegaraan pelamar.
+"""
+import re
+import json
+import collections
+
+BASIS = '/sessions/great-festive-brahmagupta/map'
+
+BARIS = []
+for ln in open(BASIS + '/pelamar.txt', encoding='utf-8'):
+    ln = ln.rstrip('\n')
+    if not ln.strip():
+        continue
+    nama, kode, jenjang, univ, prodi, tahun = ln.split('|')
+    BARIS.append(dict(nama=nama.strip(), kode=kode.strip(), jenjang=jenjang.strip(),
+                      univ=univ.strip(), prodi=prodi.strip(), tahun=tahun.strip()))
+
+# (pola regex pada teks yang sudah dibersihkan, nama kanonik, pulau, negara)
+PETA_KAMPUS = [
+    (r'\bipb\b|pertanian bogor|bogor agricultural', 'IPB University', 'Jawa', 'Indonesia'),
+    (r'diponegoro', 'Universitas Diponegoro', 'Jawa', 'Indonesia'),
+    (r'brawijaya|uniiversitas brawijaya', 'Universitas Brawijaya', 'Jawa', 'Indonesia'),
+    (r'gadjah mada|\bugm\b', 'Universitas Gadjah Mada', 'Jawa', 'Indonesia'),
+    (r'teknologi bandung|\bitb\b', 'Institut Teknologi Bandung', 'Jawa', 'Indonesia'),
+    (r'padjadjaran|\bunpad\b', 'Universitas Padjadjaran', 'Jawa', 'Indonesia'),
+    (r'soedirman', 'Universitas Jenderal Soedirman', 'Jawa', 'Indonesia'),
+    (r'\briau\b', 'Universitas Riau', 'Sumatera', 'Indonesia'),
+    (r'sriwijaya', 'Universitas Sriwijaya', 'Sumatera', 'Indonesia'),
+    (r'mulawarman', 'Universitas Mulawarman', 'Kalimantan', 'Indonesia'),
+    (r'universitas indonesia', 'Universitas Indonesia', 'Jawa', 'Indonesia'),
+    (r'lampung', 'Universitas Lampung', 'Sumatera', 'Indonesia'),
+    (r'pendidikan indonesia', 'Universitas Pendidikan Indonesia', 'Jawa', 'Indonesia'),
+    (r'sumatera utara|north sumatra', 'Universitas Sumatera Utara', 'Sumatera', 'Indonesia'),
+    (r'negeri malang', 'Universitas Negeri Malang', 'Jawa', 'Indonesia'),
+    (r'airlangga|univeritas airlangga', 'Universitas Airlangga', 'Jawa', 'Indonesia'),
+    (r'teknologi sumatera|itera', 'Institut Teknologi Sumatera', 'Sumatera', 'Indonesia'),
+    (r'sepuluh nopember|\bits\b', 'Institut Teknologi Sepuluh Nopember', 'Jawa', 'Indonesia'),
+    (r'jember', 'Universitas Jember', 'Jawa', 'Indonesia'),
+    (r'hasanuddin', 'Universitas Hasanuddin', 'Sulawesi', 'Indonesia'),
+    (r'mataram', 'Universitas Mataram', 'Bali-Nusa Tenggara', 'Indonesia'),
+    (r'pembangunan nasional|upn veteran', 'UPN Veteran Yogyakarta', 'Jawa', 'Indonesia'),
+    (r'syiah kuala', 'Universitas Syiah Kuala', 'Sumatera', 'Indonesia'),
+    (r'udayana', 'Universitas Udayana', 'Bali-Nusa Tenggara', 'Indonesia'),
+    (r'trunojoyo|trunodjoyo', 'Universitas Trunojoyo Madura', 'Jawa', 'Indonesia'),
+    (r'sultan ageng tirtayasa', 'Universitas Sultan Ageng Tirtayasa', 'Jawa', 'Indonesia'),
+    (r'bangka belitung', 'Universitas Bangka Belitung', 'Sumatera', 'Indonesia'),
+    (r'sebelas maret', 'Universitas Sebelas Maret', 'Jawa', 'Indonesia'),
+    (r'negeri semarang', 'Universitas Negeri Semarang', 'Jawa', 'Indonesia'),
+    (r'islam indonesia', 'Universitas Islam Indonesia', 'Jawa', 'Indonesia'),
+    (r'tanjungpura', 'Universitas Tanjungpura', 'Kalimantan', 'Indonesia'),
+    (r'nusa cendana', 'Universitas Nusa Cendana', 'Bali-Nusa Tenggara', 'Indonesia'),
+    (r'tadulako', 'Universitas Tadulako', 'Sulawesi', 'Indonesia'),
+    (r'andalas|unand', 'Universitas Andalas', 'Sumatera', 'Indonesia'),
+    (r'sunan gunung', 'UIN Sunan Gunung Djati Bandung', 'Jawa', 'Indonesia'),
+    (r'muhammadiyah surakarta', 'Universitas Muhammadiyah Surakarta', 'Jawa', 'Indonesia'),
+    (r'muhammadiyah bandung', 'Universitas Muhammadiyah Bandung', 'Jawa', 'Indonesia'),
+    (r'universitas nasional', 'Universitas Nasional', 'Jawa', 'Indonesia'),
+    (r'walisongo', 'UIN Walisongo Semarang', 'Jawa', 'Indonesia'),
+    (r'ar raniry', 'UIN Ar-Raniry Banda Aceh', 'Sumatera', 'Indonesia'),
+    (r'maulana malik ibrahim', 'UIN Maulana Malik Ibrahim Malang', 'Jawa', 'Indonesia'),
+    (r'sunan ampel|uinsa', 'UIN Sunan Ampel Surabaya', 'Jawa', 'Indonesia'),
+    (r'haluoleo|halu oleo', 'Universitas Halu Oleo', 'Sulawesi', 'Indonesia'),
+    (r'sam ratulangi', 'Universitas Sam Ratulangi', 'Sulawesi', 'Indonesia'),
+    (r'negeri manado', 'Universitas Negeri Manado', 'Sulawesi', 'Indonesia'),
+    (r'borneo tarakan', 'Universitas Borneo Tarakan', 'Kalimantan', 'Indonesia'),
+    (r'malikussaleh', 'Universitas Malikussaleh', 'Sumatera', 'Indonesia'),
+    (r'raja ali haji|umrah', 'Universitas Maritim Raja Ali Haji', 'Sumatera', 'Indonesia'),
+    (r'bengkulu', 'Universitas Bengkulu', 'Sumatera', 'Indonesia'),
+    (r'jambi', 'Universitas Jambi', 'Sumatera', 'Indonesia'),
+    (r'negeri medan', 'Universitas Negeri Medan', 'Sumatera', 'Indonesia'),
+    (r'siliwangi', 'Universitas Siliwangi', 'Jawa', 'Indonesia'),
+    (r'atma jaya', 'Universitas Atma Jaya Yogyakarta', 'Jawa', 'Indonesia'),
+    (r'satya wacana', 'Universitas Kristen Satya Wacana', 'Jawa', 'Indonesia'),
+    (r'negeri jakarta', 'Universitas Negeri Jakarta', 'Jawa', 'Indonesia'),
+    (r'negeri surabaya', 'Universitas Negeri Surabaya', 'Jawa', 'Indonesia'),
+    (r'negeri yogyakarta', 'Universitas Negeri Yogyakarta', 'Jawa', 'Indonesia'),
+    (r'sunan kalijaga|islam negeri yogyakarta', 'UIN Sunan Kalijaga Yogyakarta', 'Jawa', 'Indonesia'),
+    (r'syarif hidayatullah', 'UIN Syarif Hidayatullah Jakarta', 'Jawa', 'Indonesia'),
+    (r'nahdlatul ulama surabaya', 'Universitas NU Surabaya', 'Jawa', 'Indonesia'),
+    (r'pakuan', 'Universitas Pakuan', 'Jawa', 'Indonesia'),
+    (r'pasundan', 'Universitas Pasundan', 'Jawa', 'Indonesia'),
+    (r'pelita harapan', 'Universitas Pelita Harapan', 'Jawa', 'Indonesia'),
+    (r'trisakti', 'Universitas Trisakti', 'Jawa', 'Indonesia'),
+    (r'tidar', 'Universitas Tidar', 'Jawa', 'Indonesia'),
+    (r'pertahanan', 'Universitas Pertahanan', 'Jawa', 'Indonesia'),
+    (r'strada', 'Universitas Strada Indonesia', 'Jawa', 'Indonesia'),
+    (r'bhakti kencana', 'Universitas Bhakti Kencana', 'Jawa', 'Indonesia'),
+    (r'achmad yani', 'Universitas Jenderal Achmad Yani', 'Jawa', 'Indonesia'),
+    (r'hamka', 'Universitas Muhammadiyah Prof. Dr. Hamka', 'Jawa', 'Indonesia'),
+    (r'calvin institute', 'Calvin Institute of Technology', 'Jawa', 'Indonesia'),
+    (r'institut pendidikan indonesia', 'Institut Pendidikan Indonesia', 'Jawa', 'Indonesia'),
+    (r'sains dan teknologi indonesia', 'Institut Sains dan Teknologi Indonesia', 'Jawa', 'Indonesia'),
+    (r'poltekkes kemenkes bandung', 'Poltekkes Kemenkes Bandung', 'Jawa', 'Indonesia'),
+    (r'poltekkes kemenkes jakarta', 'Poltekkes Kemenkes Jakarta III', 'Jawa', 'Indonesia'),
+    (r'negeri bandung|polban', 'Politeknik Negeri Bandung', 'Jawa', 'Indonesia'),
+    (r'ahli usaha perikanan', 'Politeknik AUP Jakarta', 'Jawa', 'Indonesia'),
+    (r'perikanan sidoarjo', 'Politeknik KP Sidoarjo', 'Jawa', 'Indonesia'),
+    (r'citra widya edukasi', 'Politeknik Citra Widya Edukasi', 'Jawa', 'Indonesia'),
+    (r'perkapalan negeri surabaya', 'Politeknik Perkapalan Negeri Surabaya', 'Jawa', 'Indonesia'),
+    (r'stt migas', 'STT Migas Balikpapan', 'Kalimantan', 'Indonesia'),
+    (r'smk sari farma', 'SMK Sari Farma', 'Jawa', 'Indonesia'),
+    (r'university of angers', 'University of Angers', 'Luar negeri', 'Prancis'),
+    (r'edinburgh', 'University of Edinburgh', 'Luar negeri', 'Inggris'),
+    (r'southampton', 'University of Southampton', 'Luar negeri', 'Inggris'),
+    (r'queensland', 'University of Queensland', 'Luar negeri', 'Australia'),
+    (r'turin', 'University of Turin', 'Luar negeri', 'Italia'),
+    (r'van hall larenstein', 'Van Hall Larenstein', 'Luar negeri', 'Belanda'),
+    (r'aligarh', 'Aligarh Muslim University', 'Luar negeri', 'India'),
+    (r'goa university', 'Goa University', 'Luar negeri', 'India'),
+    (r'nitte university', 'Nitte University', 'Luar negeri', 'India'),
+    (r'chulalongkorn', 'Chulalongkorn University', 'Luar negeri', 'Thailand'),
+    (r'chulabhorn', 'Chulabhorn Graduate Institute', 'Luar negeri', 'Thailand'),
+    (r'khon kaen', 'Khon Kaen University', 'Luar negeri', 'Thailand'),
+    (r'kanazawa', 'Kanazawa University', 'Luar negeri', 'Jepang'),
+    (r'kwansei gakuin', 'Kwansei Gakuin University', 'Luar negeri', 'Jepang'),
+    (r'northeast forestry', 'Northeast Forestry University', 'Luar negeri', 'Cina'),
+    (r'sakarya', 'Sakarya University', 'Luar negeri', 'Turki'),
+]
+
+
+def bersih(s):
+    s = s.lower()
+    s = re.sub(r'[^a-z0-9 ]', ' ', s)
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def kanonik_kampus(raw):
+    t = bersih(raw)
+    for pola, nama, pulau, negara in PETA_KAMPUS:
+        if re.search(pola, t):
+            return nama, pulau, negara
+    return raw.title(), 'Tidak teridentifikasi', 'Tidak teridentifikasi'
+
+
+# Urutan penting: pola pertama yang cocok yang dipakai, jadi yang paling khas
+# diletakkan lebih dulu.
+RUMPUN = [
+    (r'marine|mrine|kelautan|oseanograf|oceanograph|ocean engineer|pesisir|coral|biosystem|biosistem',
+     'Kelautan dan Oseanografi'),
+    (r'perikanan|fisher|aquacultur|aquatic|perairan|budidaya|akuakultur|akuatik|ikan',
+     'Perikanan dan Sumber Daya Perairan'),
+    (r'biolog|biosci|mikrobiolog|microbiolog|biokim|biochem|bioteknolog|biotechnolog|biomed|genetic|molecular|conservation|biodiversity|forest protection',
+     'Biologi dan Bioteknologi'),
+    (r'kimia|chemis|chemical|nanotech|analis kimia|farmasi|pharmac|apoteker|material|forensic',
+     'Kimia dan Farmasi'),
+    (r'lingkungan|environment|envirolmental|waste|sanitas|public health|health scien',
+     'Lingkungan dan Kesehatan Lingkungan'),
+    (r'geograf|geograph|geolog|geofis|geophys|geodet|geomatic|remote sensing|kartograf|cartograph|meteorolog|atmosfer|hidrolog|hydraul|water resources|resource water|pengairan|informasi geografi|statistic|sistem informasi|regional development',
+     'Geosains, Geospasial dan Hidrologi'),
+    (r'kehutanan|forest|silvikultur|silvicultur|agro|pertanian|tanah|soil|peternakan|pangan|food',
+     'Kehutanan dan Pertanian'),
+    (r'fisika|physic', 'Fisika'),
+    (r'laboratorium medis|medical laboratory|faal|khasiat obat', 'Teknologi Laboratorium dan Biomedis'),
+]
+
+
+def rumpun_prodi(raw):
+    t = bersih(raw)
+    for pola, nama in RUMPUN:
+        if re.search(pola, t):
+            return nama
+    return 'Lain-lain'
+
+
+for b in BARIS:
+    b['kampus'], b['pulau'], b['negara'] = kanonik_kampus(b['univ'])
+    b['rumpun'] = rumpun_prodi(b['prodi'])
+
+with open(BASIS + '/data.json', 'w', encoding='utf-8') as f:
+    json.dump(BARIS, f, ensure_ascii=False)
+
+
+def tampil(judul, c, n=None):
+    print('\n==', judul, '==')
+    for k, v in c.most_common(n):
+        print('%4d  %s' % (v, k))
+
+
+if __name__ == '__main__':
+    tampil('KAMPUS (gabungan)', collections.Counter(b['kampus'] for b in BARIS), 20)
+    tampil('PULAU', collections.Counter(b['pulau'] for b in BARIS))
+    tampil('NEGARA KAMPUS NON-INDONESIA',
+           collections.Counter(b['negara'] for b in BARIS if b['negara'] != 'Indonesia'))
+    tampil('RUMPUN PRODI', collections.Counter(b['rumpun'] for b in BARIS))
+    print('\njumlah kampus kanonik:', len(set(b['kampus'] for b in BARIS)))
+    print('belum terpeta:', sorted(set(b['univ'] for b in BARIS if b['pulau'] == 'Tidak teridentifikasi')))
+    print('\nprodi Lain-lain:', sorted(set(b['prodi'] for b in BARIS if b['rumpun'] == 'Lain-lain')))

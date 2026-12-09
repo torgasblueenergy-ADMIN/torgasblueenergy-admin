@@ -1,0 +1,125 @@
+# -*- coding: utf-8 -*-
+"""Menyiapkan konten_pm.json untuk laporan Part Time dan Magang."""
+import json
+import collections
+import datetime as dt
+
+import pt_magang as D
+
+BASIS = '/sessions/great-festive-brahmagupta/map'
+K = {}
+
+RAPI = {
+    'Institut Pertanian Bogor': 'IPB University',
+    'National University of Malaysia (UKM)': 'Univ. Kebangsaan Malaysia',
+}
+
+
+def tambah_bulan(d, n):
+    b = d.month - 1 + n
+    return dt.date(d.year + b // 12, b % 12 + 1, min(d.day, 28))
+
+
+BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+         'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+
+def tgl(s):
+    d = dt.date.fromisoformat(s)
+    return '%d %s %d' % (d.day, BULAN[d.month - 1], d.year)
+
+
+# ---- ringkasan -------------------------------------------------------------
+irisan_pt = [o['nama'] for o in D.PART_TIME if o['nama'] in D.SILANG]
+irisan_mg = [o['nama'] for o in D.MAGANG if o['nama'] in D.SILANG]
+
+K['ringkas'] = [
+    ['Pelamar Part Time', '%d orang, semuanya masih PENDING' % len(D.PART_TIME)],
+    ['Pelamar Magang yang dipetakan', '%d orang, semuanya masih PENDING' % len(D.MAGANG)],
+    ['Pemagang yang sudah diterima', '4 orang, dikecualikan dari pemetaan ini'],
+    ['Total orang dalam laporan', '%d' % (len(D.PART_TIME) + len(D.MAGANG))],
+    ['Masa lamaran Part Time', '19 November sampai 26 November 2026 (masih terbuka)'],
+    ['Masa lamaran Magang yang dipetakan', '20 November sampai 25 November 2026'],
+    ['Kampus berbeda', '%d' % len(set([RAPI.get(o['institusi'], o['institusi']) for o in D.PART_TIME]
+                                      + [RAPI.get(o['kampus'], o['kampus']) for o in D.MAGANG]))],
+    ['Juga melamar Career', '%d dari Part Time, %d dari Magang'
+     % (len(irisan_pt), len(irisan_mg))],
+]
+
+# ---- tabel ringkas part time ----------------------------------------------
+K['pt_tabel'] = [[o['nama'], RAPI.get(o['institusi'], o['institusi']),
+                  o['bidang'], o['jam'].replace(' Hours', ' jam'), o['daftar']]
+                 for o in D.PART_TIME]
+K['pt_profil'] = [[o['nama'], RAPI.get(o['institusi'], o['institusi']), o['bidang'],
+                   o['jam'].replace(' Hours', ' jam per minggu'), o['daftar'],
+                   o['pengalaman'],
+                   ', '.join(D.NAMA_POSISI[k] for k in D.SILANG[o['nama']])
+                   if o['nama'] in D.SILANG else '']
+                  for o in D.PART_TIME]
+
+# ---- tabel ringkas magang --------------------------------------------------
+K['mg_tabel'] = []
+K['mg_profil'] = []
+for o in D.MAGANG:
+    m = dt.date.fromisoformat(o['mulai'])
+    s = tambah_bulan(m, o['durasi_bulan'])
+    K['mg_tabel'].append([o['nama'], RAPI.get(o['kampus'], o['kampus']), o['prodi'],
+                          o['ipk'], tgl(o['mulai']), o['durasi']])
+    K['mg_profil'].append([o['nama'], RAPI.get(o['kampus'], o['kampus']), o['prodi'],
+                           o['ipk'], o['pembimbing'], o['topik'],
+                           '%s sampai %s (%s)' % (tgl(o['mulai']),
+                                                  s.strftime('%d ') + BULAN[s.month - 1]
+                                                  + s.strftime(' %Y'), o['durasi']),
+                           o['daftar'], o['motivasi'],
+                           ', '.join(D.NAMA_POSISI[k] for k in D.SILANG[o['nama']])
+                           if o['nama'] in D.SILANG else ''])
+
+# ---- beban laboratorium ----------------------------------------------------
+periode = []
+for o in D.DITERIMA:
+    m = dt.date.fromisoformat(o['mulai'])
+    periode.append(('diterima', m, tambah_bulan(m, o['durasi_bulan'])))
+for o in D.MAGANG:
+    m = dt.date.fromisoformat(o['mulai'])
+    periode.append(('pending', m, tambah_bulan(m, o['durasi_bulan'])))
+
+K['beban'] = []
+for y, mo in [(2026, 11), (2026, 12), (2027, 1), (2027, 2), (2027, 3),
+              (2027, 4), (2027, 5), (2027, 6)]:
+    t = dt.date(y, mo, 15)
+    a = sum(1 for j, s, e in periode if s <= t < e and j == 'diterima')
+    b = sum(1 for j, s, e in periode if s <= t < e and j == 'pending')
+    K['beban'].append(['%s %d' % (BULAN[mo - 1], y), str(a), str(b), str(a + b)])
+K['beban_puncak'] = max(int(r[3]) for r in K['beban'])
+
+# ---- irisan dengan Career --------------------------------------------------
+K['silang'] = []
+for o in D.PART_TIME:
+    if o['nama'] in D.SILANG:
+        K['silang'].append(['Part Time', o['nama'],
+                            ', '.join(D.NAMA_POSISI[k] for k in D.SILANG[o['nama']]),
+                            'Diterima' if o['nama'] in D.CAREER_DITERIMA else 'Belum diputuskan'])
+for o in D.MAGANG:
+    if o['nama'] in D.SILANG:
+        K['silang'].append(['Magang', o['nama'],
+                            ', '.join(D.NAMA_POSISI[k] for k in D.SILANG[o['nama']]),
+                            'Diterima' if o['nama'] in D.CAREER_DITERIMA else 'Belum diputuskan'])
+
+# ---- kampus ----------------------------------------------------------------
+pt = collections.Counter(RAPI.get(o['institusi'], o['institusi']) for o in D.PART_TIME)
+mg = collections.Counter(RAPI.get(o['kampus'], o['kampus']) for o in D.MAGANG)
+K['kampus'] = [[k, str(pt[k] or ''), str(mg[k] or ''), str(pt[k] + mg[k])]
+               for k in sorted(set(pt) | set(mg), key=lambda k: (-(pt[k] + mg[k]), k))]
+
+K['angka'] = {
+    'pt': len(D.PART_TIME), 'mg': len(D.MAGANG),
+    'total': len(D.PART_TIME) + len(D.MAGANG),
+    'irisan': len(irisan_pt) + len(irisan_mg),
+    'irisan_pt': len(irisan_pt), 'irisan_mg': len(irisan_mg),
+    'diterima': len(D.DITERIMA), 'puncak': K['beban_puncak'],
+    'jam20': sum(1 for o in D.PART_TIME if o['jam'] == '20+ Hours'),
+}
+
+with open(BASIS + '/konten_pm.json', 'w', encoding='utf-8') as f:
+    json.dump(K, f, ensure_ascii=False)
+print('konten_pm.json siap:', K['angka'])

@@ -1,0 +1,17 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+	symlinks = false
+	ignorecase = true
+[user]
+	name = Mahdan
+	email = mahdallifan911@gmail.com
+[lfs]
+	repositoryformatversion = 0
+[remote "origin"]
+	url = https://github.com/torgasblueenergy-ADMIN/torgasblueenergy-admin.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "main"]
+	vscode-merge-base = origin/main

@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+"""Membuat sembilan grafik PNG untuk laporan mapping pelamar Career Torgas.
+
+Semua grafik memakai palet situs torgasblueenergy.com supaya laporan Word-nya
+terlihat satu keluarga dengan websitenya. Lebarnya dibuat tetap 9 inci pada 200
+dpi: cukup tajam untuk dicetak, dan pas pada lebar halaman A4 berkurang margin.
+"""
+import json
+import collections
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
+
+BASIS = '/sessions/great-festive-brahmagupta/map'
+KELUAR = BASIS + '/out'
+
+NAVY = '#041b2e'
+BIRU = '#0096d7'
+JINGGA = '#FFAD26'
+ABU = '#8da2b5'
+
+plt.rcParams.update({
+    'font.family': 'DejaVu Sans',
+    'font.size': 10,
+    'axes.edgecolor': ABU,
+    'axes.labelcolor': NAVY,
+    'text.color': NAVY,
+    'xtick.color': NAVY,
+    'ytick.color': NAVY,
+    'axes.titleweight': 'bold',
+    'axes.titlesize': 12,
+    'figure.dpi': 200,
+    'savefig.bbox': 'tight',
+    'savefig.facecolor': 'white',
+})
+
+DATA = json.load(open(BASIS + '/data.json', encoding='utf-8'))
+
+POSISI = {
+    'OH': 'Ocean Hydrology',
+    'MR': 'Microplastics Research',
+    'GM': 'Genetics & Metabolomics',
+    'BC': 'Blue Carbon',
+    'HE': 'Heavy Metals',
+    'MB': 'Marine Biosystem Eng.',
+    'WI': 'Wastewater Instrument.',
+    'CB': 'Coral Reef Biogeochem.',
+}
+
+
+def rapikan(ax, sumbu_x=True):
+    for sisi in ('top', 'right'):
+        ax.spines[sisi].set_visible(False)
+    ax.grid(axis='x' if sumbu_x else 'y', color=ABU, alpha=.25, linewidth=.7)
+    ax.set_axisbelow(True)
+
+
+def batang_mendatar(nama_file, judul, pasangan, warna=BIRU, tinggi_baris=.42,
+                    catatan=None, sorot=None):
+    """Batang mendatar, nilai terbesar di atas. `sorot` = set label yang diberi
+    warna jingga, dipakai untuk menandai hal yang perlu diperhatikan."""
+    label = [p[0] for p in pasangan][::-1]
+    nilai = [p[1] for p in pasangan][::-1]
+    tinggi = max(2.2, len(label) * tinggi_baris + 1.1)
+    fig, ax = plt.subplots(figsize=(9, tinggi))
+    warna_batang = [JINGGA if (sorot and l in sorot) else warna for l in label]
+    bar = ax.barh(label, nilai, color=warna_batang, height=.68)
+    ax.bar_label(bar, padding=4, fontsize=9, color=NAVY, fontweight='bold')
+    ax.set_xlim(0, max(nilai) * 1.14)
+    ax.set_title(judul, loc='left', pad=12)
+    if catatan:
+        ax.set_xlabel(catatan, fontsize=8.5, color=ABU, labelpad=8)
+    rapikan(ax)
+    fig.savefig('%s/%s.png' % (KELUAR, nama_file))
+    plt.close(fig)
+
+
+# ---- 1. lamaran per posisi -------------------------------------------------
+c = collections.Counter(b['kode'] for b in DATA)
+batang_mendatar(
+    'g1_posisi', 'Lamaran per posisi (n = 561)',
+    [('%s  %s' % (k, POSISI[k]), v) for k, v in c.most_common()],
+    catatan='Delapan posisi yang dibuka: tujuh Junior Scientist dan satu kontrak proyek (WI).')
+
+# ---- 2. lamaran per hari ---------------------------------------------------
+HARIAN = [('19 Nov', 18), ('20 Nov', 81), ('21 Nov', 28), ('22 Nov', 42),
+          ('23 Nov', 104), ('24 Nov', 128), ('25 Nov', 159)]
+fig, ax = plt.subplots(figsize=(9, 4.2))
+x = [h[0] for h in HARIAN]
+y = [h[1] for h in HARIAN]
+bar = ax.bar(x, y, color=[BIRU] * 6 + [JINGGA], width=.62)
+ax.bar_label(bar, padding=3, fontsize=9, fontweight='bold')
+ax.set_ylim(0, max(y) * 1.3)
+ax.set_ylabel('Lamaran masuk')
+ax2 = ax.twinx()
+kum, jalan = [], 0
+for v in y:
+    jalan += v
+    kum.append(jalan)
+ax2.plot(x, kum, color=NAVY, marker='o', markersize=4.5, linewidth=1.8,
+         label='Kumulatif')
+ax2.set_ylim(0, max(kum) * 1.3)
+ax2.set_ylabel('Kumulatif', color=NAVY)
+ax2.spines['top'].set_visible(False)
+ax.set_title('Lamaran per hari dan kumulatifnya', loc='left', pad=12)
+ax.set_xlabel('Portal tutup otomatis 25 Nov 23.59 WIB. Lamaran terakhir masuk 23.58.40, '
+              '79 detik sebelum batas.\nSatu baris tidak memiliki timestamp, '
+              'jadi grafik ini memuat 560 dari 561 lamaran.',
+              fontsize=8.5, color=ABU, labelpad=10)
+ax2.legend(loc='upper left', frameon=False, fontsize=9)
+rapikan(ax, sumbu_x=False)
+fig.savefig(KELUAR + '/g2_harian.png')
+plt.close(fig)
+
+# ---- 3. jenjang pendidikan -------------------------------------------------
+c = collections.Counter(b['jenjang'] for b in DATA)
+urut = ['S1', 'S2', 'S3']
+nilai = [c[k] for k in urut]
+fig, ax = plt.subplots(figsize=(9, 2.3))
+kiri = 0
+for k, v, w in zip(urut, nilai, [BIRU, JINGGA, NAVY]):
+    ax.barh([''], [v], left=kiri, color=w, height=.30,
+            label='%s  %d  (%.1f%%)' % (k, v, v / 561 * 100))
+    if v / 561 > .04:
+        ax.text(kiri + v / 2, 0, '%s\n%d' % (k, v), ha='center', va='center',
+                color='white', fontweight='bold', fontsize=10)
+    kiri += v
+ax.set_xlim(0, 561)
+ax.set_yticks([])
+ax.set_title('Jenjang pendidikan terakhir', loc='left', pad=12)
+ax.set_xlabel('S2 dan S3 bersama-sama hanya 14 persen dari pelamar.',
+              fontsize=8.5, color=ABU, labelpad=8)
+ax.legend(frameon=False, fontsize=9, loc='lower left', ncol=3,
+          bbox_to_anchor=(0, -.52))
+for sisi in ('top', 'right', 'left'):
+    ax.spines[sisi].set_visible(False)
+fig.savefig(KELUAR + '/g3_jenjang.png')
+plt.close(fig)
+
+# ---- 4. tahun lulus --------------------------------------------------------
+c = collections.Counter()
+for b in DATA:
+    t = b['tahun'].strip()
+    t = t.split('/')[0].strip() if '/' in t else t
+    if not t.isdigit():
+        c['Tidak jelas'] += 1
+    elif int(t) <= 2019:
+        c['2019 dan sebelumnya'] += 1
+    else:
+        c[t] += 1
+urut = ['2019 dan sebelumnya', '2020', '2021', '2022', '2023', '2024', '2025',
+        '2026', '2027', '2028']
+pas = [(k, c[k]) for k in urut if c[k]]
+fig, ax = plt.subplots(figsize=(9, 4.2))
+warna = [JINGGA if k in ('2027', '2028') else (NAVY if k in ('2025', '2026') else BIRU)
+         for k, _ in pas]
+bar = ax.bar([p[0] for p in pas], [p[1] for p in pas], color=warna, width=.62)
+ax.bar_label(bar, padding=3, fontsize=9, fontweight='bold')
+ax.set_ylim(0, max(p[1] for p in pas) * 1.22)
+ax.set_ylabel('Pelamar')
+ax.set_title('Tahun lulus', loc='left', pad=12)
+ax.set_xlabel('Biru tua: angkatan 2025 dan 2026, 457 orang atau 81 persen dari seluruh pelamar.\n'
+              'Jingga: mengisi 2027 atau 2028, artinya belum lulus saat melamar.',
+              fontsize=8.5, color=ABU, labelpad=10)
+plt.setp(ax.get_xticklabels(), rotation=20, ha='right')
+rapikan(ax, sumbu_x=False)
+fig.savefig(KELUAR + '/g4_tahun.png')
+plt.close(fig)
+
+# ---- 5. kampus -------------------------------------------------------------
+c = collections.Counter(b['kampus'] for b in DATA)
+batang_mendatar(
+    'g5_kampus', 'Dua puluh kampus penyumbang terbanyak (dari 96 kampus)',
+    c.most_common(20),
+    catatan='Ejaan Indonesia dan Inggris dari kampus yang sama sudah disatukan,\n'
+            'mis. "Diponegoro University" digabung ke "Universitas Diponegoro".')
+
+# ---- 6. rumpun program studi ----------------------------------------------
+c = collections.Counter(b['rumpun'] for b in DATA)
+batang_mendatar(
+    'g6_rumpun', 'Rumpun program studi (dari 163 nama prodi berbeda)',
+    c.most_common(), warna=NAVY,
+    catatan='Pengelompokan dibuat dari kata kunci pada nama prodi yang diketik pelamar.')
+
+# ---- 7. wilayah kampus -----------------------------------------------------
+c = collections.Counter(b['pulau'] for b in DATA)
+batang_mendatar(
+    'g7_wilayah', 'Sebaran wilayah berdasarkan lokasi kampus',
+    c.most_common(), sorot={'Luar negeri'},
+    catatan='DUGAAN, bukan domisili. Formulir Career tidak pernah menanyakan '
+            'asal daerah maupun kewarganegaraan;\nwilayah di sini diturunkan dari lokasi kampus.')
+
+# ---- 8. silang posisi x rumpun --------------------------------------------
+INTI = ['Kelautan dan Oseanografi', 'Biologi dan Bioteknologi',
+        'Perikanan dan Sumber Daya Perairan', 'Kimia dan Farmasi',
+        'Geosains, Geospasial dan Hidrologi', 'Lingkungan dan Kesehatan Lingkungan']
+PENDEK = {
+    'Kelautan dan Oseanografi': 'Kelautan &\nOseanografi',
+    'Biologi dan Bioteknologi': 'Biologi &\nBioteknologi',
+    'Perikanan dan Sumber Daya Perairan': 'Perikanan &\nSD Perairan',
+    'Kimia dan Farmasi': 'Kimia &\nFarmasi',
+    'Geosains, Geospasial dan Hidrologi': 'Geosains &\nGeospasial',
+    'Lingkungan dan Kesehatan Lingkungan': 'Lingkungan',
+}
+kode_urut = [k for k, _ in collections.Counter(b['kode'] for b in DATA).most_common()]
+tabel = [[sum(1 for b in DATA if b['kode'] == kd and b['rumpun'] == rp)
+          for rp in INTI] for kd in kode_urut]
+fig, ax = plt.subplots(figsize=(9, 5))
+im = ax.imshow(tabel, cmap='Blues', aspect='auto')
+ax.set_xticks(range(len(INTI)), [PENDEK[r] for r in INTI], fontsize=8.5)
+ax.set_yticks(range(len(kode_urut)),
+              ['%s  %s' % (k, POSISI[k]) for k in kode_urut], fontsize=9)
+puncak = max(max(r) for r in tabel)
+for i in range(len(kode_urut)):
+    for j in range(len(INTI)):
+        v = tabel[i][j]
+        if v:
+            ax.text(j, i, v, ha='center', va='center', fontsize=9,
+                    fontweight='bold',
+                    color='white' if v > puncak * .55 else NAVY)
+ax.set_title('Posisi yang dilamar dibanding rumpun program studi pelamar',
+             loc='left', pad=12)
+ax.set_xlabel('Angka = jumlah pelamar. Kolom di luar enam rumpun terbesar tidak ditampilkan,\n'
+              'jadi baris tidak selalu berjumlah sama dengan total posisinya.',
+              fontsize=8.5, color=ABU, labelpad=10)
+for sisi in ('top', 'right', 'bottom', 'left'):
+    ax.spines[sisi].set_visible(False)
+ax.tick_params(length=0)
+fig.savefig(KELUAR + '/g8_silang.png')
+plt.close(fig)
+
+# ---- 9. ekspektasi gaji ----------------------------------------------------
+mentah = [int(x) for x in open(BASIS + '/gaji.txt').read().strip().split(',')]
+sah = [x for x in mentah if 1000000 <= x <= 100000000]
+dalam = [x for x in sah if x <= 12000000]
+fig, ax = plt.subplots(figsize=(9, 4.2))
+ax.hist(dalam, bins=[i * 500000 for i in range(4, 25)], color=BIRU,
+        edgecolor='white', linewidth=.8)
+med = 5500000
+ax.axvline(med, color=JINGGA, linewidth=2.2)
+ax.set_ylim(0, ax.get_ylim()[1] * 1.22)
+ax.annotate('Median Rp 5,5 juta', xy=(med, ax.get_ylim()[1] * .80),
+            xytext=(8300000, ax.get_ylim()[1] * .92),
+            color=JINGGA, fontweight='bold', fontsize=9.5,
+            arrowprops=dict(arrowstyle='-', color=JINGGA, linewidth=1.4))
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: '%.0f jt' % (v / 1e6)))
+ax.set_ylabel('Pelamar')
+ax.set_title('Ekspektasi gaji bulanan (397 jawaban yang terbaca sebagai angka)',
+             loc='left', pad=12)
+ax.set_xlabel('Kuartil 1 Rp 5 juta, median Rp 5,5 juta, kuartil 3 Rp 6,1 juta. '
+              'Grafik dipotong di Rp 12 juta;\n%d jawaban di atas itu dan 164 jawaban '
+              'berupa teks (rentang, "negotiable") tidak ikut digambar.'
+              % (len(sah) - len(dalam)), fontsize=8.5, color=ABU, labelpad=10)
+rapikan(ax, sumbu_x=False)
+fig.savefig(KELUAR + '/g9_gaji.png')
+plt.close(fig)
+
+print('selesai, grafik di', KELUAR)

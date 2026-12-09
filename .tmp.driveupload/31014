@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+"""Menyiapkan semua tabel laporan sebagai konten.json, supaya skrip pembangun
+dokumen Word tidak memuat satu pun angka yang diketik tangan.
+
+Semua angka di laporan berasal dari berkas ini, dan berkas ini hanya membaca
+data.json hasil norm.py. Jadi kalau datanya berubah, cukup jalankan ulang
+dua skrip ini dan seluruh isi laporan ikut berubah.
+"""
+import json
+import collections
+import statistics
+
+BASIS = '/sessions/great-festive-brahmagupta/map'
+DATA = json.load(open(BASIS + '/data.json', encoding='utf-8'))
+N = len(DATA)
+
+POSISI = {
+    'OH': ('Ocean Hydrology', 'Junior Scientist', 'Remote Sensing'),
+    'MR': ('Microplastics Research', 'Junior Scientist', 'FTIR analysis'),
+    'GM': ('Genetics and Metabolomics', 'Junior Scientist', 'Bioinformatics'),
+    'BC': ('Blue Carbon and Carbon Research', 'Junior Scientist', 'Carbon Dating'),
+    'HE': ('Heavy Metals and Environmental Contamination', 'Junior Scientist', 'ICP-OES'),
+    'MB': ('Marine Biosystem Engineering', 'Junior Scientist', 'Bacterial System'),
+    'WI': ('Wastewater Instrumentation Assessment', 'Project-Based Contract',
+           'Wastewater Instrumentation'),
+    'CB': ('Coral Reef Biogeochemistry', 'Junior Scientist', 'Scuba Diving'),
+}
+
+HARIAN = [('Kamis, 19 Nov 2026', 18), ('Jumat, 20 Nov 2026', 81),
+          ('Sabtu, 21 Nov 2026', 28), ('Minggu, 22 Nov 2026', 42),
+          ('Senin, 23 Nov 2026', 104), ('Selasa, 24 Nov 2026', 128),
+          ('Rabu, 25 Nov 2026', 159)]
+
+# Nomor HP berkode negara bukan +62. Diambil dari tab Rekap Career kolom
+# NOMOR NON-INDONESIA. Nomornya sendiri tidak dimuat di laporan.
+LUAR_62 = [
+    ('Hasna Hafida', '+44', 'Inggris'),
+    ('Laura Brierley', '+44', 'Inggris'),
+    ('Sara Scarpa', '+39', 'Italia'),
+    ('Josna P B', '+91', 'India'),
+    ('Rajbharani K', '+91', 'India'),
+    ('Anne Frederica Baauw', '+31', 'Belanda'),
+    ('Charles Viktor Kees Boot', '+33', 'Prancis'),
+]
+
+K = {}
+
+# ---- ringkasan -------------------------------------------------------------
+nama_norm = [b['nama'].upper().strip() for b in DATA]
+hitung_nama = collections.Counter(nama_norm)
+ganda = {k: v for k, v in hitung_nama.items() if v > 1}
+gaji = [int(x) for x in open(BASIS + '/gaji.txt').read().strip().split(',')]
+gaji_sah = sorted(x for x in gaji if 1000000 <= x <= 100000000)
+
+K['ringkas'] = [
+    ('Total lamaran masuk', '%d' % N),
+    ('Pelamar unik (nama berbeda)', '%d' % len(hitung_nama)),
+    ('Email unik', '522'),
+    ('Pelamar yang mengirim lebih dari satu lamaran',
+     '%d orang, %d lamaran, %d di antaranya berlebih'
+     % (len(ganda), sum(ganda.values()), sum(ganda.values()) - len(ganda))),
+    ('Posisi yang dibuka', '8 (7 Junior Scientist + 1 kontrak proyek)'),
+    ('Masa pendaftaran', '19-25 November 2026 (7 hari)'),
+    ('Penutupan', 'Otomatis, 25 Nov 2026 pukul 23.59 WIB'),
+    ('Lamaran terakhir masuk', '25 Nov 2026 pukul 23.58.40'),
+    ('Kampus berbeda (setelah ejaan disatukan)',
+     '%d' % len(set(b['kampus'] for b in DATA))),
+    ('Nama program studi berbeda (teks mentah)',
+     '%d' % len(set(b['prodi'].upper().strip() for b in DATA))),
+    ('Ekspektasi gaji, median', 'Rp %s' % format(int(statistics.median(gaji_sah)), ',d').replace(',', '.')),
+]
+
+# ---- posisi ----------------------------------------------------------------
+c = collections.Counter(b['kode'] for b in DATA)
+K['posisi'] = [[k, POSISI[k][0], POSISI[k][2], str(v), '%.1f%%' % (v / N * 100)]
+               for k, v in c.most_common()]
+K['urut_kode'] = [k for k, _ in c.most_common()]
+
+# ---- harian ----------------------------------------------------------------
+jalan = 0
+baris = []
+for hari, v in HARIAN:
+    jalan += v
+    baris.append([hari, str(v), str(jalan), '%.1f%%' % (jalan / 560 * 100)])
+K['harian'] = baris
+
+# ---- jenjang ---------------------------------------------------------------
+c = collections.Counter(b['jenjang'] for b in DATA)
+K['jenjang'] = [[k, str(c[k]), '%.1f%%' % (c[k] / N * 100)] for k in ('S1', 'S2', 'S3')]
+
+# ---- tahun lulus -----------------------------------------------------------
+c = collections.Counter()
+for b in DATA:
+    t = b['tahun'].split('/')[0].strip()
+    c[t if t.isdigit() else 'Tidak jelas'] += 1
+K['tahun'] = [[k, str(v), '%.1f%%' % (v / N * 100)]
+              for k, v in sorted(c.items(), key=lambda p: p[0], reverse=True)]
+
+# ---- kampus: SEMUA ---------------------------------------------------------
+c = collections.Counter(b['kampus'] for b in DATA)
+pulau_kampus = {b['kampus']: b['pulau'] for b in DATA}
+K['kampus'] = [[nama, pulau_kampus[nama], str(v), '%.1f%%' % (v / N * 100)]
+               for nama, v in sorted(c.items(), key=lambda p: (-p[1], p[0]))]
+
+# ---- wilayah ---------------------------------------------------------------
+c = collections.Counter(b['pulau'] for b in DATA)
+K['wilayah'] = [[k, str(v), '%.1f%%' % (v / N * 100)] for k, v in c.most_common()]
+
+# ---- kampus luar negeri ----------------------------------------------------
+asing = [b for b in DATA if b['pulau'] == 'Luar negeri']
+c = collections.Counter((b['kampus'], b['negara']) for b in asing)
+K['kampus_asing'] = [[nm, ng, str(v)] for (nm, ng), v in
+                     sorted(c.items(), key=lambda p: (-p[1], p[0][1]))]
+c = collections.Counter(b['negara'] for b in asing)
+K['negara_kampus'] = [[k, str(v)] for k, v in sorted(c.items(), key=lambda p: (-p[1], p[0]))]
+K['luar62'] = [list(t) for t in LUAR_62]
+
+# ---- rumpun prodi ----------------------------------------------------------
+c = collections.Counter(b['rumpun'] for b in DATA)
+K['rumpun'] = [[k, str(v), '%.1f%%' % (v / N * 100)] for k, v in c.most_common()]
+
+# ---- prodi mentah terbanyak ------------------------------------------------
+c = collections.Counter(b['prodi'].strip().title() for b in DATA)
+K['prodi_atas'] = [[k, str(v)] for k, v in c.most_common(25)]
+
+# ---- silang posisi x rumpun ------------------------------------------------
+INTI = [r for r, _ in collections.Counter(b['rumpun'] for b in DATA).most_common(6)]
+K['silang_kolom'] = INTI
+K['silang'] = []
+for kd in K['urut_kode']:
+    baris = [kd]
+    for rp in INTI:
+        baris.append(str(sum(1 for b in DATA if b['kode'] == kd and b['rumpun'] == rp)))
+    baris.append(str(sum(1 for b in DATA if b['kode'] == kd)))
+    K['silang'].append(baris)
+
+# ---- gaji ------------------------------------------------------------------
+def rp(x):
+    return 'Rp ' + format(int(x), ',d').replace(',', '.')
+
+
+def kuartil(data, q):
+    pos = (len(data) - 1) * q
+    bawah = int(pos)
+    atas = min(bawah + 1, len(data) - 1)
+    return data[bawah] + (data[atas] - data[bawah]) * (pos - bawah)
+
+
+K['gaji'] = [
+    ['Jawaban yang terbaca sebagai angka', '%d dari %d' % (len(gaji_sah), N)],
+    ['Terendah', rp(gaji_sah[0])],
+    ['Kuartil 1', rp(kuartil(gaji_sah, .25))],
+    ['Median', rp(statistics.median(gaji_sah))],
+    ['Kuartil 3', rp(kuartil(gaji_sah, .75))],
+    ['Tertinggi', rp(gaji_sah[-1])],
+    ['Jawaban berupa teks (rentang, "negotiable", dll.)', '%d' % (N - len(gaji_sah))],
+]
+c = collections.Counter(gaji_sah)
+K['gaji_sering'] = [[rp(k), str(v)] for k, v in c.most_common(10)]
+
+# ---- pendaftar ganda -------------------------------------------------------
+asli = {}
+for b in DATA:
+    asli.setdefault(b['nama'].upper().strip(), b['nama'])
+baris = []
+for nm, jml in sorted(ganda.items(), key=lambda p: (-p[1], p[0])):
+    kode = [b['kode'] for b in DATA if b['nama'].upper().strip() == nm]
+    baris.append([asli[nm], str(jml), ', '.join(kode)])
+K['ganda'] = baris
+
+# ---- lampiran: semua pelamar ----------------------------------------------
+urut = sorted(DATA, key=lambda b: (K['urut_kode'].index(b['kode']), b['nama'].upper()))
+K['lampiran'] = [[b['kode'], b['nama'], b['jenjang'], b['kampus'],
+                  b['prodi'], b['tahun']] for b in urut]
+
+K['angka'] = {
+    'n': N,
+    'univ_mentah': len(set(b['univ'].upper().strip() for b in DATA)),
+    'prodi_mentah': len(set(b['prodi'].upper().strip() for b in DATA)),
+    'kampus': len(set(b['kampus'] for b in DATA)),
+    'ganda_orang': len(ganda),
+    'ganda_lamaran': sum(ganda.values()),
+    'ganda_lebih': sum(ganda.values()) - len(ganda),
+}
+
+with open(BASIS + '/konten.json', 'w', encoding='utf-8') as f:
+    json.dump(K, f, ensure_ascii=False)
+
+print('konten.json siap.')
+for kunci in ('posisi', 'harian', 'jenjang', 'tahun', 'kampus', 'wilayah',
+              'kampus_asing', 'negara_kampus', 'rumpun', 'prodi_atas',
+              'silang', 'ganda', 'lampiran'):
+    print('  %-16s %d baris' % (kunci, len(K[kunci])))

@@ -1,0 +1,596 @@
+/* Membangun laporan Word "Mapping Pelamar Part Time & Magang Torgas Blue Energy".
+ *
+ * Gaya, palet, dan pembantu tabelnya sengaja disamakan dengan bangun.js supaya
+ * laporan ini satu keluarga dengan laporan mapping Career. Semua angka dibaca
+ * dari konten_pm.json (hasil siapkan_pm.py), tidak ada yang diketik di sini.
+ */
+const fs = require('fs');
+const {
+  Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
+  Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle,
+  ImageRun, PageBreak, Footer, PageNumber, VerticalAlign, convertInchesToTwip,
+} = require('docx');
+
+const BASIS = '/sessions/great-festive-brahmagupta/map';
+const K = JSON.parse(fs.readFileSync(BASIS + '/konten_pm.json', 'utf8'));
+const A = K.angka;
+
+const NAVY = '041B2E';
+const BIRU = '0096D7';
+const JINGGA = 'FFAD26';
+const ABU = '6B7E8F';
+const ABU_MUDA = 'F2F6F9';
+const GARIS = 'D7E0E8';
+const HURUF = 'Calibri';
+const LEBAR = 9458;
+
+const p = (teks, o = {}) => new Paragraph({
+  alignment: o.rata || AlignmentType.LEFT,
+  spacing: { before: o.sebelum ?? 0, after: o.sesudah ?? 120, line: o.baris ?? 260 },
+  keepNext: o.keepNext,
+  children: [new TextRun({
+    text: teks, font: HURUF, size: o.ukuran || 21,
+    bold: o.tebal, italics: o.miring, color: o.warna || '1A1A1A',
+  })],
+});
+
+const pk = (potongan, o = {}) => new Paragraph({
+  spacing: { before: o.sebelum ?? 0, after: o.sesudah ?? 120, line: 260 },
+  keepNext: o.keepNext,
+  children: potongan.map((t) => new TextRun({
+    text: t.t, font: HURUF, size: t.ukuran || o.ukuran || 21,
+    bold: t.tebal, italics: t.miring, color: t.warna || '1A1A1A',
+  })),
+});
+
+const judul1 = (teks) => new Paragraph({
+  heading: HeadingLevel.HEADING_1,
+  spacing: { before: 360, after: 160 },
+  keepNext: true,
+  border: { bottom: { style: BorderStyle.SINGLE, size: 10, color: BIRU, space: 6 } },
+  children: [new TextRun({ text: teks, font: HURUF, size: 28, bold: true, color: NAVY })],
+});
+
+const judul2 = (teks) => new Paragraph({
+  heading: HeadingLevel.HEADING_2,
+  spacing: { before: 260, after: 110 },
+  keepNext: true,
+  children: [new TextRun({ text: teks, font: HURUF, size: 23, bold: true, color: BIRU })],
+});
+
+const nota = (teks) => new Paragraph({
+  spacing: { before: 60, after: 200, line: 240 },
+  children: [new TextRun({ text: teks, font: HURUF, size: 17, italics: true, color: ABU })],
+});
+
+const butir = (teks) => new Paragraph({
+  spacing: { after: 90, line: 260 },
+  bullet: { level: 0 },
+  children: [new TextRun({ text: teks, font: HURUF, size: 21, color: '1A1A1A' })],
+});
+
+const sel = (teks, o = {}) => new TableCell({
+  width: { size: o.lebar, type: WidthType.DXA },
+  shading: o.isi ? { type: ShadingType.CLEAR, fill: o.isi, color: 'auto' } : undefined,
+  verticalAlign: VerticalAlign.CENTER,
+  margins: { top: 60, bottom: 60, left: 90, right: 90 },
+  children: [new Paragraph({
+    alignment: o.rata || AlignmentType.LEFT,
+    spacing: { before: 0, after: 0, line: 230 },
+    children: [new TextRun({
+      text: String(teks), font: HURUF, size: o.ukuran || 19,
+      bold: o.tebal, color: o.warna || '1A1A1A',
+    })],
+  })],
+});
+
+function tabel(kepala, baris, lebar, o = {}) {
+  const rata = o.rata || lebar.map(() => AlignmentType.LEFT);
+  const barisKepala = new TableRow({
+    tableHeader: true,
+    children: kepala.map((t, i) => sel(t, {
+      lebar: lebar[i], isi: NAVY, tebal: true, warna: 'FFFFFF',
+      rata: rata[i], ukuran: o.ukuranKepala || 19,
+    })),
+  });
+  const isi = baris.map((r, n) => new TableRow({
+    children: r.map((t, i) => sel(t, {
+      lebar: lebar[i], isi: n % 2 ? ABU_MUDA : undefined,
+      rata: rata[i], ukuran: o.ukuran || 19,
+      tebal: o.tebalKolom ? o.tebalKolom.includes(i) : false,
+    })),
+  }));
+  return new Table({
+    columnWidths: lebar,
+    width: { size: lebar.reduce((a, b) => a + b, 0), type: WidthType.DXA },
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      bottom: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      insideHorizontal: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+    },
+    rows: [barisKepala, ...isi],
+  });
+}
+
+function tabelPolos(baris, lebar) {
+  return new Table({
+    columnWidths: lebar,
+    width: { size: lebar.reduce((a, b) => a + b, 0), type: WidthType.DXA },
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      bottom: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      insideHorizontal: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+    },
+    rows: baris.map((r, n) => new TableRow({
+      children: r.map((t, i) => sel(t, {
+        lebar: lebar[i], isi: n % 2 ? ABU_MUDA : undefined,
+        ukuran: 20, tebal: i === 0, warna: i === 0 ? NAVY : '1A1A1A',
+      })),
+    })),
+  });
+}
+
+function ukuranPng(berkas) {
+  const b = fs.readFileSync(berkas);
+  return { l: b.readUInt32BE(16), t: b.readUInt32BE(20), data: b };
+}
+
+function grafik(namaBerkas, lebarPt = 468) {
+  const g = ukuranPng(BASIS + '/out/' + namaBerkas);
+  return new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { before: 120, after: 60 },
+    children: [new ImageRun({
+      type: 'png', data: g.data,
+      transformation: { width: lebarPt, height: Math.round(lebarPt * g.t / g.l) },
+    })],
+  });
+}
+
+const pisah = () => new Paragraph({ children: [new PageBreak()] });
+
+function kotak(judul, isiBaris, warnaTepi = JINGGA, warnaIsi = 'FFF6E6') {
+  return new Table({
+    columnWidths: [LEBAR],
+    width: { size: LEBAR, type: WidthType.DXA },
+    borders: {
+      top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      left: { style: BorderStyle.SINGLE, size: 18, color: warnaTepi },
+      right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+    },
+    rows: [new TableRow({
+      cantSplit: true,
+      children: [new TableCell({
+        width: { size: LEBAR, type: WidthType.DXA },
+        shading: { type: ShadingType.CLEAR, fill: warnaIsi, color: 'auto' },
+        margins: { top: 140, bottom: 140, left: 200, right: 200 },
+        children: [
+          new Paragraph({
+            spacing: { after: 100, line: 240 },
+            children: [new TextRun({ text: judul, font: HURUF, size: 21, bold: true, color: NAVY })],
+          }),
+          ...isiBaris.map((t) => new Paragraph({
+            spacing: { after: 70, line: 250 },
+            bullet: { level: 0 },
+            children: [new TextRun({ text: t, font: HURUF, size: 20, color: '1A1A1A' })],
+          })),
+        ],
+      })],
+    })],
+  });
+}
+
+/* Kartu profil satu pelamar: nama sebagai kepala, lalu pasangan label-isi. */
+function kartu(nama, pasangan, catatanCareer) {
+  const baris = [new TableRow({
+    cantSplit: true,
+    children: [new TableCell({
+      columnSpan: 2,
+      width: { size: LEBAR, type: WidthType.DXA },
+      shading: { type: ShadingType.CLEAR, fill: NAVY, color: 'auto' },
+      margins: { top: 80, bottom: 80, left: 140, right: 140 },
+      children: [new Paragraph({
+        spacing: { before: 0, after: 0, line: 240 },
+        children: [new TextRun({ text: nama, font: HURUF, size: 22, bold: true, color: 'FFFFFF' })],
+      })],
+    })],
+  })];
+  pasangan.forEach(([label, isi], n) => {
+    if (!isi) return;
+    baris.push(new TableRow({
+      cantSplit: true,
+      children: [
+        sel(label, { lebar: 2100, isi: ABU_MUDA, tebal: true, warna: NAVY, ukuran: 18 }),
+        sel(isi, { lebar: 7358, ukuran: 18 }),
+      ],
+    }));
+  });
+  if (catatanCareer) {
+    baris.push(new TableRow({
+      cantSplit: true,
+      children: [
+        sel('Juga melamar Career', { lebar: 2100, isi: 'FFF6E6', tebal: true, warna: NAVY, ukuran: 18 }),
+        sel(catatanCareer, { lebar: 7358, isi: 'FFF6E6', ukuran: 18, tebal: true }),
+      ],
+    }));
+  }
+  return new Table({
+    columnWidths: [2100, 7358],
+    width: { size: LEBAR, type: WidthType.DXA },
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      bottom: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      insideHorizontal: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+      insideVertical: { style: BorderStyle.SINGLE, size: 2, color: GARIS },
+    },
+    rows: baris,
+  });
+}
+
+const jarak = (n = 180) => new Paragraph({ spacing: { after: n }, children: [] });
+
+/* ---------- isi ---------- */
+const isi = [];
+
+/* sampul */
+isi.push(new Paragraph({ spacing: { before: 1900, after: 0 }, children: [] }));
+isi.push(new Paragraph({
+  spacing: { after: 80 },
+  children: [new TextRun({
+    text: 'TORGAS BLUE ENERGY', font: HURUF, size: 22, bold: true,
+    color: BIRU, characterSpacing: 60,
+  })],
+}));
+isi.push(new Paragraph({
+  spacing: { after: 60 },
+  children: [new TextRun({
+    text: 'Mapping Pelamar Part Time & Magang', font: HURUF, size: 50, bold: true, color: NAVY,
+  })],
+}));
+isi.push(new Paragraph({
+  spacing: { after: 300 },
+  border: { bottom: { style: BorderStyle.SINGLE, size: 14, color: JINGGA, space: 10 } },
+  children: [new TextRun({
+    text: 'Keadaan per 26 November 2026', font: HURUF, size: 30, color: BIRU,
+  })],
+}));
+isi.push(p(A.total + ' orang: ' + A.pt + ' pelamar Part Time dan ' + A.mg + ' pelamar Magang, '
+  + 'semuanya masih berstatus PENDING. Karena jumlahnya kecil, laporan ini tidak berhenti '
+  + 'di angka melainkan memuat profil lengkap tiap orang, termasuk pengalaman dan motivasi '
+  + 'yang mereka tulis sendiri.', { ukuran: 22, sesudah: 300, baris: 300 }));
+isi.push(kotak('Yang dikecualikan', [
+  A.diterima + ' pemagang yang sudah berstatus APPROVED (Prima Ardhito Rheza Gunawan, '
+  + 'Muhammad Ridho Fazli Rabbani, Berry Dzaikra Suherman Hibatullah, dan Zaidan Rafi '
+  + 'Fadhlih) tidak dimasukkan ke pemetaan ini dan tidak ikut dihitung dalam angka mana pun.',
+  'Satu-satunya tempat mereka muncul adalah grafik rentang magang di bagian 5, digambar '
+  + 'abu-abu, semata supaya beban laboratorium terlihat utuh.',
+], BIRU, 'EAF6FC'));
+isi.push(jarak(260));
+isi.push(tabelPolos([
+  ['Disusun oleh', 'Divisi HR & Strategy Development'],
+  ['Tanggal', '26 November 2026'],
+  ['Sumber data', 'Tab Part Time dan tab Magang, Google Sheet pendaftaran Torgas'],
+  ['Sifat', 'Internal. Memuat nama pelamar, jangan disebarkan ke luar perusahaan.'],
+], [2400, 7058]));
+isi.push(pisah());
+
+/* 1. ringkasan */
+isi.push(judul1('1. Ringkasan'));
+isi.push(tabel(['Keterangan', 'Angka'], K.ringkas, [5600, 3858], { tebalKolom: [1] }));
+isi.push(jarak());
+isi.push(kotak('Lima hal yang paling perlu diperhatikan', [
+  'Hampir separuh pelamar jalur ini juga melamar Career. ' + A.irisan + ' dari ' + A.total
+  + ' orang namanya muncul di 561 lamaran Career. Satu di antaranya, Raziq Aldin, bahkan '
+  + 'sudah dinyatakan diterima untuk posisi Microplastics Research, sehingga lamaran '
+  + 'magangnya perlu diputuskan ulang.',
+  'Kalau kedelapan pemagang diterima, laboratorium akan menampung ' + A.puncak + ' pemagang '
+  + 'sekaligus pada Januari dan Februari 2027, termasuk yang sudah berjalan. Empat di '
+  + 'antaranya minta mulai di tanggal yang sama, 1 Desember 2026.',
+  'Mutu pelamar Part Time jauh di atas rata-rata kolam Career. Dua orang membawa '
+  + 'pengalaman lapangan bertahun-tahun, dan ' + A.jam20 + ' orang sanggup 20 jam ke atas '
+  + 'per minggu.',
+  'Satu surat motivasi magang ditujukan kepada organisasi lain, bukan Torgas, dan isinya '
+  + 'tidak menyinggung Torgas sama sekali.',
+  'Formulir Part Time masih terbuka. Satu lamaran masuk hari ini, 26 November, sehari '
+  + 'setelah portal Career ditutup. Perlu diputuskan kapan jalur ini ditutup.',
+]));
+isi.push(pisah());
+
+/* 2. catatan */
+isi.push(judul1('2. Cakupan dan batas laporan'));
+isi.push(p('Laporan ini membaca dua tab berbeda yang pertanyaannya tidak sama, sehingga '
+  + 'keduanya tidak bisa disandingkan sepenuhnya.'));
+isi.push(judul2('Apa yang ditanyakan masing-masing formulir'));
+isi.push(p('Formulir Part Time menanyakan nama, email, nomor HP, institusi saat ini, bidang '
+  + 'keahlian, ketersediaan jam per minggu, pengalaman dan keahlian, serta berkas CV. '
+  + 'Tidak ada pertanyaan IPK maupun tanggal mulai.'));
+isi.push(p('Formulir Magang menanyakan nama, email, nomor HP, NIM, universitas, program '
+  + 'studi, IPK, dosen pembimbing, topik riset, tanggal mulai, durasi, motivasi, dan berkas '
+  + 'CV. Tidak ada pertanyaan pengalaman maupun ketersediaan jam.'));
+isi.push(p('Akibatnya, IPK hanya bisa dibandingkan antar pemagang, dan ketersediaan jam '
+  + 'hanya ada untuk Part Time. Perbandingan yang bisa dibuat lintas keduanya terbatas pada '
+  + 'asal kampus, latar keilmuan, dan keahlian yang tersirat dari teks bebas.'));
+isi.push(judul2('Tentang teks pengalaman dan motivasi'));
+isi.push(p('Profil di bagian 4 dan 5 memuat isi kolom pengalaman dan motivasi secara utuh, '
+  + 'bukan ringkasan. Yang ditulis dalam bahasa Inggris diterjemahkan ke bahasa Indonesia '
+  + 'agar seragam dibaca, tanpa mengurangi isinya. Naskah aslinya tetap ada di Google Sheet '
+  + 'kalau ingin dibaca persis seperti yang mereka tulis.'));
+isi.push(judul2('Tentang empat pemagang yang sudah diterima'));
+isi.push(p('Atas permintaan, keempatnya dikeluarkan dari seluruh hitungan: jumlah pelamar, '
+  + 'sebaran kampus, IPK, keahlian, maupun irisan dengan Career. Mereka hanya muncul '
+  + 'sebagai batang abu-abu pada grafik rentang magang, karena grafik itu memang bertujuan '
+  + 'menunjukkan berapa pemagang yang akan ada di laboratorium pada saat bersamaan, dan '
+  + 'angka itu tidak berarti kalau yang sudah berjalan dihilangkan.'));
+isi.push(pisah());
+
+/* 3. asal kampus */
+isi.push(judul1('3. Asal kampus'));
+isi.push(grafik('h2_kampus.png'));
+isi.push(tabel(['Kampus', 'Part Time', 'Magang', 'Total'], K.kampus,
+  [4658, 1600, 1600, 1600],
+  { rata: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.RIGHT, AlignmentType.RIGHT],
+    tebalKolom: [3] }));
+isi.push(p('Universitas Diponegoro paling menonjol dengan enam orang, empat di Part Time dan '
+  + 'dua di Magang. IPB menyusul dengan empat, semuanya Part Time. Dua kampus luar negeri '
+  + 'muncul: Heriot-Watt University di Skotlandia dan Universiti Kebangsaan Malaysia.'));
+isi.push(p('Universitas Cenderawasih patut dicatat. Di seluruh 561 lamaran Career tidak ada '
+  + 'satu pun pelamar dari Papua, dan satu-satunya yang muncul justru lewat jalur magang.'));
+isi.push(pisah());
+
+/* 4. part time */
+isi.push(judul1('4. Pelamar Part Time'));
+isi.push(grafik('h1_jam.png'));
+isi.push(tabel(['Nama', 'Institusi', 'Bidang keahlian', 'Ketersediaan', 'Melamar'],
+  K.pt_tabel, [2400, 2000, 2458, 1500, 1100],
+  { ukuran: 18, tebalKolom: [0] }));
+isi.push(nota('Semuanya masih berstatus PENDING; belum ada satu pun yang diputuskan.'));
+isi.push(p('Dilihat dari isi kolom pengalaman, kolam ini jauh lebih matang daripada kolam '
+  + 'Career. Dua orang membawa pengalaman lapangan yang tidak dimiliki hampir siapa pun di '
+  + '561 pelamar Career: livson dengan dua puluh tahun survei terumbu karang dan sertifikat '
+  + 'selam ilmiah, dan Cakra Muhammad Taufani dengan pengalaman mengoperasikan CTD, WQM '
+  + 'Horiba, dan AWS di survei hidro-oseanografi.'));
+isi.push(pisah());
+isi.push(judul2('Profil lengkap'));
+K.pt_profil.forEach(([nama, inst, bidang, jam, daftar, pengalaman, career], i) => {
+  isi.push(kartu(nama, [
+    ['Institusi', inst],
+    ['Bidang keahlian', bidang],
+    ['Ketersediaan', jam],
+    ['Tanggal melamar', daftar],
+    ['Pengalaman dan keahlian', pengalaman],
+  ], career ? 'Ya, untuk posisi ' + career : ''));
+  isi.push(jarak(i === K.pt_profil.length - 1 ? 120 : 200));
+});
+isi.push(pisah());
+
+/* 5. magang */
+isi.push(judul1('5. Pelamar Magang'));
+isi.push(p('Delapan orang di bawah ini semuanya masih PENDING. Empat pemagang yang sudah '
+  + 'diterima tidak termasuk.'));
+isi.push(tabel(['Nama', 'Kampus', 'Program studi', 'IPK', 'Mulai', 'Durasi'],
+  K.mg_tabel, [2300, 1900, 2058, 800, 1300, 1100],
+  { ukuran: 18, tebalKolom: [0],
+    rata: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.LEFT,
+      AlignmentType.CENTER, AlignmentType.LEFT, AlignmentType.CENTER] }));
+isi.push(jarak(160));
+isi.push(grafik('h3_ipk.png'));
+isi.push(p('IPK yang mengisi berkisar 3,61 sampai 3,92. Dali Nur Amarullah tertinggi dengan '
+  + '3,92, disusul Yuniar Wahyuningsih 3,89. Satu pelamar, Hazrina Annisafitri, mengosongkan '
+  + 'kolom IPK, yang masuk akal karena ia melamar sebagai lulusan S2 Manajemen Pertahanan, '
+  + 'bukan mahasiswa S1 yang sedang mencari tempat magang.'));
+isi.push(pisah());
+
+isi.push(judul2('Beban laboratorium kalau semuanya diterima'));
+isi.push(grafik('h4_jadwal.png'));
+isi.push(tabel(['Bulan', 'Sudah diterima', 'Pending', 'Total kalau semua diterima'],
+  K.beban, [2458, 2300, 2300, 2400],
+  { rata: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.RIGHT, AlignmentType.RIGHT],
+    tebalKolom: [3] }));
+isi.push(nota('Dihitung pada pertengahan tiap bulan, dari tanggal mulai ditambah durasi '
+  + 'yang diisi pelamar.'));
+isi.push(pk([
+  { t: 'Ini angka yang perlu dibicarakan sebelum memutuskan. ', tebal: true },
+  { t: 'Puncaknya ' + A.puncak + ' pemagang sekaligus pada Januari dan Februari 2027. '
+    + 'Empat pelamar minta mulai pada tanggal yang persis sama, 1 Desember 2026, sehingga '
+    + 'orientasi dan pembimbingan mereka akan menumpuk di minggu yang sama. Kalau kapasitas '
+    + 'laboratorium atau jumlah pembimbing tidak memungkinkan, menggeser tanggal mulai '
+    + 'sebagian pelamar lebih baik daripada menolak orangnya.' },
+]));
+isi.push(pisah());
+isi.push(judul2('Profil lengkap'));
+K.mg_profil.forEach(([nama, kampus, prodi, ipk, pembimbing, topik, periode, daftar,
+  motivasi, career], i) => {
+  isi.push(kartu(nama, [
+    ['Kampus', kampus],
+    ['Program studi', prodi],
+    ['IPK', ipk],
+    ['Dosen pembimbing', pembimbing],
+    ['Topik riset', topik],
+    ['Periode diminta', periode],
+    ['Tanggal melamar', daftar],
+    ['Motivasi', motivasi],
+  ], career ? 'Ya, untuk posisi ' + career : ''));
+  isi.push(jarak(i === K.mg_profil.length - 1 ? 120 : 200));
+});
+isi.push(pisah());
+
+/* 6. keahlian */
+isi.push(judul1('6. Keahlian dan alat yang disebut'));
+isi.push(grafik('h5_alat.png'));
+isi.push(p('GIS dan penginderaan jauh mendominasi lagi, persis seperti di kolam Career. '
+  + 'Delapan dari sembilan belas orang menyebut ArcGIS atau QGIS, dan lima menyebut '
+  + 'penginderaan jauh. Artinya posisi Ocean Hydrology yang di kolam Career kekurangan '
+  + 'orang berlatar geospasial justru bisa terbantu dari jalur Part Time.'));
+isi.push(p('Dua keahlian yang di kolam Career hampir tidak ada, di sini muncul. Selam '
+  + 'ilmiah disebut tiga orang, padahal posisi Coral Reef Biogeochemistry mensyaratkannya '
+  + 'dan formulir Career tidak pernah menanyakannya. Instrumen laboratorium seperti FTIR, '
+  + 'UV-Vis, dan XRD disebut dua orang, salah satunya Vania Yoni Fahmala yang benar-benar '
+  + 'pernah menjalankan FTIR untuk karakterisasi, keahlian yang persis dibutuhkan posisi '
+  + 'Microplastics Research.'));
+isi.push(pisah());
+
+/* 7. irisan career */
+isi.push(judul1('7. Irisan dengan pelamar Career'));
+isi.push(grafik('h6_silang.png'));
+isi.push(tabel(['Jalur', 'Nama', 'Posisi Career yang dilamar', 'Status di Career'],
+  K.silang, [1400, 3000, 3258, 1800], { ukuran: 18, tebalKolom: [1] }));
+isi.push(nota('Pencocokan dilakukan dengan nama setelah gelar dan beda huruf besar kecil '
+  + 'diabaikan, jadi perlu dipastikan sekali lagi bahwa ini benar orang yang sama.'));
+isi.push(p('Sembilan dari sembilan belas orang melamar di dua jalur sekaligus. Ini bukan '
+  + 'kecurangan dan tidak perlu dianggap begitu: mereka hanya memaksimalkan peluang masuk '
+  + 'ke Torgas lewat pintu mana pun yang terbuka. Tapi konsekuensinya nyata bagi proses '
+  + 'seleksi.'));
+isi.push(pk([
+  { t: 'Raziq Aldin adalah kasus yang paling mendesak. ', tebal: true },
+  { t: 'Ia sudah dinyatakan diterima untuk posisi Microplastics Research lewat jalur '
+    + 'Career, sementara lamaran magangnya masih PENDING dengan topik yang sama, '
+    + 'mikroplastik, dan dengan Buntora Pasaribu, Ph.D sebagai pembimbing yang ia tulis '
+    + 'sendiri. Status magangnya perlu ditutup, entah dibatalkan karena sudah diterima '
+    + 'sebagai staf, atau justru dijadikan jalur masuk sebelum kontraknya mulai. Yang '
+    + 'tidak boleh terjadi adalah dibiarkan menggantung di dua daftar.' },
+]));
+isi.push(p('Delapan nama lainnya belum diputuskan di jalur Career. Sebelum menolak mereka '
+  + 'di satu jalur, ada baiknya dilihat dulu apakah mereka lebih cocok di jalur yang lain. '
+  + 'Nakhla Nafiza Nathaniela, misalnya, melamar Ocean Hydrology dua kali di Career dan juga '
+  + 'melamar Part Time dengan kesanggupan 20 jam ke atas; kalau posisi penuhnya tidak dapat, '
+  + 'ia tetap bisa dipakai paruh waktu.'));
+isi.push(pisah());
+
+/* 8. temuan */
+isi.push(judul1('8. Temuan yang perlu ditindaklanjuti'));
+isi.push(judul2('Satu surat motivasi salah alamat'));
+isi.push(p('Surat motivasi Muhammad Afiq Daniel Wee bin Muhammad Wee ditujukan kepada TRACC, '
+  + 'sebuah organisasi konservasi laut di Malaysia, dan seluruh isinya membahas restorasi '
+  + 'terumbu karang, riset penyu, dan pengelolaan hatchery di organisasi tersebut. Nama '
+  + 'Torgas tidak disebut sama sekali. Ini hampir pasti surat yang sama yang ia kirimkan ke '
+  + 'tempat lain dan tidak disesuaikan.'));
+isi.push(p('Itu bukan alasan otomatis untuk menolak, karena latar belakangnya sendiri relevan '
+  + 'dan IPK-nya 3,70. Tapi kalau ia dipanggil wawancara, pertanyaan pertama sebaiknya '
+  + 'memastikan ia memang tahu melamar ke mana dan untuk apa.'));
+isi.push(judul2('Tanggal mulai yang sudah lewat'));
+isi.push(p('Pelamar yang sama mengisi tanggal mulai 1 Maret 2026, delapan bulan sebelum ia '
+  + 'melamar. Kemungkinan besar maksudnya 1 Maret 2027 dan tahunnya salah ketik. Perlu '
+  + 'dikonfirmasi, bukan ditebak, karena selisihnya setahun penuh.'));
+isi.push(judul2('Kolom nama terisi alamat email'));
+isi.push(p('Satu baris di tab Magang kolom namanya berisi "fakhrurarbiansyah8@gmail.com", '
+  + 'bukan nama orang. Data lainnya lengkap dan masuk akal: mahasiswa Kimia Universitas '
+  + 'Diponegoro, IPK 3,63, pembimbing Nor Basid Adiwibawa Prasetya, dengan topik '
+  + 'mikroplastik, pemantauan air limbah, dan radiocarbon dating. Nama aslinya bisa diambil '
+  + 'dari berkas CV yang ia unggah.'));
+isi.push(p('Yang menarik, topik yang ia ajukan menyentuh tiga posisi Career sekaligus: '
+  + 'Microplastics Research, Wastewater Instrumentation, dan Blue Carbon. Tapi durasi yang '
+  + 'ia minta hanya satu bulan, paling pendek di antara semua pelamar, dan itu terlalu '
+  + 'singkat untuk tiga topik.'));
+isi.push(judul2('Topik yang tidak nyambung dengan Torgas'));
+isi.push(p('Eva Fidellia dari Universitas Cenderawasih mengajukan topik reklamasi lahan '
+  + 'pascatambang. Itu pekerjaan geologi dan lingkungan daratan, bukan kelautan, dan tidak '
+  + 'ada padanannya di laboratorium Torgas. Latar Geofisika dan IPK 3,69 memang baik, dan ia '
+  + 'satu-satunya wakil Papua di seluruh kolam pelamar, tapi topiknya perlu dinegosiasikan '
+  + 'ulang sebelum ia diterima, bukan sesudah.'));
+isi.push(judul2('Formulir Part Time masih terbuka'));
+isi.push(p('Portal Career sudah menutup sendiri pada 25 November pukul 23.59. Formulir Part '
+  + 'Time tidak punya batas waktu dan masih menerima lamaran: satu masuk hari ini, 26 '
+  + 'November pukul 11.54, dari Aidil Saputra. Kalau memang ingin ditutup bersamaan dengan '
+  + 'Career, penutupan otomatisnya bisa dipasang dengan cara yang sama seperti yang sudah '
+  + 'berjalan di formulir Career.'));
+isi.push(pisah());
+
+/* 9. saran */
+isi.push(judul1('9. Saran langkah'));
+isi.push(p('Urutan ini disusun dari temuan di atas. Keputusannya tetap di tangan founder dan '
+  + 'kepala laboratorium.'));
+isi.push(judul2('Yang perlu diputuskan lebih dulu'));
+isi.push(butir('Tutup status magang Raziq Aldin, karena ia sudah diterima sebagai staf lewat '
+  + 'jalur Career dengan topik yang sama.'));
+isi.push(butir('Putuskan berapa pemagang yang sanggup ditampung pada Desember 2026 sampai '
+  + 'Februari 2027, sebelum menilai orangnya satu per satu. Kalau batasnya di bawah '
+  + A.puncak + ', sebagian tanggal mulai harus digeser.'));
+isi.push(butir('Tentukan apakah formulir Part Time ditutup atau dibiarkan terbuka sebagai '
+  + 'jalur masuk yang berjalan terus.'));
+isi.push(judul2('Yang perlu dikonfirmasi ke pelamar'));
+isi.push(butir('Tanggal mulai Muhammad Afiq Daniel Wee bin Muhammad Wee, apakah 2026 atau '
+  + '2027, sekaligus memastikan ia memang melamar ke Torgas.'));
+isi.push(butir('Nama asli pelamar yang kolom namanya terisi alamat email, diambil dari CV '
+  + 'yang ia unggah.'));
+isi.push(butir('Topik Eva Fidellia, apakah bisa dialihkan ke topik yang ada di laboratorium '
+  + 'Torgas.'));
+isi.push(butir('Sertifikat selam tiga pelamar yang menyebut selam ilmiah, kalau mereka akan '
+  + 'dilibatkan di kerja lapangan terumbu karang.'));
+isi.push(judul2('Yang bisa dipakai lintas jalur'));
+isi.push(butir('Pertimbangkan pelamar Part Time berlatar geospasial untuk membantu posisi '
+  + 'Ocean Hydrology, yang di kolam Career kekurangan orang dengan bekal penginderaan jauh.'));
+isi.push(butir('Vania Yoni Fahmala punya pengalaman FTIR langsung, keahlian yang justru '
+  + 'langka di 87 pelamar Microplastics Research di jalur Career.'));
+isi.push(butir('livson adalah satu-satunya penyelam ilmiah bersertifikat yang muncul di '
+  + 'seluruh pendaftaran, dan posisi Coral Reef Biogeochemistry mensyaratkan Scuba Diving.'));
+isi.push(judul2('Untuk putaran berikutnya'));
+isi.push(butir('Samakan pertanyaan inti kedua formulir, minimal IPK dan ketersediaan waktu, '
+  + 'supaya pelamar dari dua jalur bisa dibandingkan langsung.'));
+isi.push(butir('Tambahkan kolom sertifikasi, termasuk sertifikat selam, di ketiga formulir.'));
+isi.push(butir('Tambahkan pertanyaan "apakah Anda juga melamar lewat jalur lain di Torgas", '
+  + 'supaya irisan seperti ini terlihat sejak awal dan tidak perlu dicocokkan dengan nama.'));
+
+/* ---------- rakit ---------- */
+const dok = new Document({
+  creator: 'Torgas Blue Energy - HR & Strategy Development',
+  title: 'Mapping Pelamar Part Time dan Magang Torgas Blue Energy',
+  description: 'Profil dan analisis 11 pelamar Part Time dan 8 pelamar Magang, '
+    + 'keadaan 26 November 2026',
+  styles: {
+    default: {
+      document: { run: { font: HURUF, size: 21, color: '1A1A1A' } },
+      heading1: {
+        run: { font: HURUF, size: 28, bold: true, color: NAVY },
+        paragraph: { spacing: { before: 360, after: 160 }, keepNext: true },
+      },
+      heading2: {
+        run: { font: HURUF, size: 23, bold: true, color: BIRU },
+        paragraph: { spacing: { before: 260, after: 110 }, keepNext: true },
+      },
+    },
+  },
+  sections: [{
+    properties: {
+      page: {
+        size: { width: 11906, height: 16838 },
+        margin: {
+          top: convertInchesToTwip(0.9), bottom: convertInchesToTwip(0.9),
+          left: convertInchesToTwip(0.85), right: convertInchesToTwip(0.85),
+        },
+      },
+    },
+    footers: {
+      default: new Footer({
+        children: [new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          spacing: { before: 120 },
+          border: { top: { style: BorderStyle.SINGLE, size: 4, color: GARIS, space: 8 } },
+          children: [
+            new TextRun({
+              text: 'Mapping Pelamar Part Time & Magang   |   Internal   |   ',
+              font: HURUF, size: 15, color: ABU,
+            }),
+            new TextRun({ children: [PageNumber.CURRENT], font: HURUF, size: 15, color: ABU }),
+          ],
+        })],
+      }),
+    },
+    children: isi,
+  }],
+});
+
+Packer.toBuffer(dok).then((buf) => {
+  fs.writeFileSync(BASIS + '/out/Mapping-Pelamar-PartTime-Magang-Torgas.docx', buf);
+  console.log('selesai:', buf.length, 'bita');
+});

@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+"""Data pelamar Part Time dan Magang Torgas, disalin apa adanya dari tab
+'Part Time' dan 'Magang' pada Google Sheet pendaftaran.
+
+Empat pemagang yang sudah berstatus APPROVED (Prima, Ridho, Berry, Zaidan)
+TIDAK dimasukkan ke pemetaan atas permintaan Mahdan. Periode mereka tetap
+disimpan di DITERIMA, hanya untuk menggambarkan beban laboratorium yang sudah
+berjalan, dan tidak pernah ikut dihitung dalam angka mana pun.
+"""
+
+# nama, institusi, bidang, jam, pengalaman (teks asli pelamar), tanggal daftar
+PART_TIME = [
+    dict(nama='Cakra Muhammad Taufani', institusi='Institut Teknologi Bandung',
+         bidang='Oceanography', jam='15-20 Hours', daftar='19 Nov 2026',
+         pengalaman='Perangkat lunak, GIS dan pemodelan data: ArcGIS, QGIS, Python '
+         '(GeoPandas, Cartopy, SciPy), MATLAB, dasar Google Earth Engine, Excel tingkat '
+         'lanjut. Pernah membangun model prediktif machine learning (Random Forest, '
+         'Gaussian Process Regression, Bayesian Optimization) untuk kualitas air laut dan '
+         'peramalan oksigen terlarut. Survei lapangan dan instrumentasi: survei '
+         'hidro-oseanografi 3 hari di 20 titik Teluk Jakarta, mengoperasikan CTD Rinko, '
+         'WQM Horiba, Automatic Weather Station, dan jaring plankton. Penilaian lingkungan '
+         'dan tata ruang: peta zonasi lepas pantai berbasis GIS, perencanaan restorasi '
+         'mangrove 1,5 hektare (500 bibit) di muara Blanakan, serta pemantauan kepatuhan '
+         'RKL-RPL bersama Divisi HSE PT Jawa Satu Power.'),
+    dict(nama='livson', institusi='IPB University',
+         bidang='Ilmu Kelautan / Marine Science', jam='20+ Hours', daftar='20 Nov 2026',
+         pengalaman='Lulusan Ilmu Kelautan IPB dan penyelam ilmiah bersertifikat '
+         'POSSI-CMAS Two Star Scuba Diver A2. Survei ekologi bawah air untuk dokumen AMDAL '
+         'di Kepulauan Riau (2026). Pemantauan dan identifikasi terumbu karang: transek '
+         'bawah air, identifikasi spesies dan lifeform, analisis tutupan karang hidup, '
+         'penilaian degradasi ekosistem di perairan industri Cilegon (2025), gugus Pulau '
+         'Tunda (2021 dan 2023), serta taksonomi karang dan pengolahan data bentik bersama '
+         'Yayasan TERANGI (2005). Pemetaan sumber daya pesisir dan terumbu karang di '
+         'Kepulauan Togean bersama Conservation International (2007), survei ekologi '
+         'Pulau-Pulau Kecil Terluar bersama KKP di Aceh, Sumatera Utara dan Riau (2006). '
+         'Penilaian cepat kerusakan terumbu karang pascatsunami bersama UNESCO di Sabang, '
+         'Aceh (2005). Terbiasa deep diving dan night diving dengan SOP keselamatan ketat.'),
+    dict(nama='Luthfianza Muhammad Danish', institusi='Universitas Diponegoro',
+         bidang='Oceanography', jam='20+ Hours', daftar='21 Nov 2026',
+         pengalaman='Pengolahan dan analisis data oseanografi, GIS (ArcGIS Pro, ArcMap, '
+         'Google Earth Pro), pengelolaan data spasial dan visualisasi geospasial. '
+         'Berpengalaman pada analisis arus dan angin, proses hidrodinamika, dinamika '
+         'sedimen, dan kajian pesisir. Mengenal penginderaan jauh, data oseanografi dari '
+         'satelit, survei GNSS (RTK/PPK), serta metode survei hidrografi termasuk SBES dan '
+         'MBES. Juga Excel, Agisoft Metashape, dan visualisasi data ilmiah.'),
+    dict(nama='Khansa Faizah Azzura', institusi='Universitas Diponegoro',
+         bidang='Marine Science', jam='20+ Hours', daftar='21 Nov 2026',
+         pengalaman='Asisten Laboratorium Akuakultur: kultur pakan alami, preparasi sampel, '
+         'dan uji toksisitas LC50 memakai Artemia salina. Terbiasa dengan ekstraksi rumput '
+         'laut, penyiapan bahan uji, pengamatan laboratorium, pencatatan dan analisis data. '
+         'Pengalaman riset akuakultur: pemantauan kualitas air (pH, salinitas, oksigen '
+         'terlarut, amonia), manajemen pakan, dan operasi pembenihan ikan. Riset kultur '
+         'jaringan rumput laut dan performa pertumbuhan ikan. Pengalaman lapangan pada '
+         'survei keanekaragaman hayati, identifikasi spesies, pengambilan data berbasis GPS, '
+         'dan pemantauan ekosistem pesisir. Mengenal konsep GIS dan penginderaan jauh.'),
+    dict(nama='Nur Fatimah Suryaningtyas', institusi='Universitas Diponegoro',
+         bidang='Oseanografi, ArcGIS, SNAP', jam='10-15 Hours', daftar='23 Nov 2026',
+         pengalaman='Sarjana Oseanografi Universitas Diponegoro dengan pengalaman akademik '
+         'pada pengelolaan pesisir, kajian lingkungan laut, dan penilaian bahaya pesisir. '
+         'Memakai ArcGIS dan Microsoft Office. Pernah magang di Kementerian Kelautan dan '
+         'Perikanan, dan saat ini sedang magang di Kesatuan Pengawasan Laut dan Pelayaran '
+         'dengan tugas dukungan administratif dan dokumentasi. Berminat pada teknologi '
+         'kelautan, riset laut, keberlanjutan pesisir, dan konservasi.'),
+    dict(nama='Eric Leonardi', institusi='Heriot Watt University',
+         bidang='Fisheries, Marine Planning, Marine Renewable Energy',
+         jam='10-15 Hours', daftar='24 Nov 2026',
+         pengalaman='Membantu perusahaan dan UKM lokal membangun kehadiran digital lewat '
+         'SEO dan GEO, termasuk optimasi halaman web. Sebagian besar keahliannya di '
+         'otomasi kerja lewat pembuatan skill di Claude Code. Mengenal R, tapi memakainya '
+         'dengan bantuan LLM untuk menghasilkan analisis dan keluaran. Sedang menempuh S2 '
+         'International Marine Science di Heriot-Watt, kini di mata kuliah ketiga, dan '
+         'tertarik pada sisi sosial ilmu kelautan seperti perencanaan ruang laut dan energi '
+         'terbarukan laut.'),
+    dict(nama='Lia Sutiani', institusi='IPB University',
+         bidang='Water Quality Assessment', jam='15-20 Hours', daftar='24 Nov 2026',
+         pengalaman='GIS dasar, penilaian kualitas air, identifikasi ikan, dan kajian '
+         'pustaka.'),
+    dict(nama='Nakhla Nafiza Nathaniela', institusi='Universitas Diponegoro',
+         bidang='Ocean Survey', jam='20+ Hours', daftar='25 Nov 2026',
+         pengalaman='Latar akademik Oseanografi Universitas Diponegoro dengan pengalaman '
+         'mengolah dan menganalisis data spasial, hidrografi, dan lingkungan. Memakai data '
+         'terkait penginderaan jauh dan perangkat geospasial untuk kajian pesisir dan laut, '
+         'khususnya analisis banjir pesisir. Pernah bekerja dengan data elevasi DEMNAS dan '
+         'BATNAS serta data pasang surut dan meteorologi untuk riset skripsi tentang '
+         'proyeksi banjir rob di Surabaya. Memakai ArcGIS untuk pengolahan dan pemetaan '
+         'data spasial, serta Delft3D untuk pemodelan hidrodinamika dan genangan pesisir.'),
+    dict(nama='Vania Yoni Fahmala', institusi='Universitas Negeri Yogyakarta',
+         bidang='Fisika', jam='15-20 Hours', daftar='25 Nov 2026',
+         pengalaman='Sarjana Fisika yang baru lulus, dengan pengalaman magang sebagai '
+         'Asisten Riset menjalankan riset laboratorium (sintesis dan karakterisasi memakai '
+         'UV-Vis, FTIR, XRD, TEM, VSM, dan PSA), serta skripsi tentang carbon nanodots '
+         'berbasis kemangi. Menguasai OriginPro, ImageJ, MAUD, serta Excel dan Word untuk '
+         'analisis data dan penyusunan laporan ilmiah.'),
+    dict(nama='Fitria Afridiani', institusi='IPB University',
+         bidang='Aquatic Resources Management', jam='20+ Hours', daftar='25 Nov 2026',
+         pengalaman='Riset kuantitatif dan kualitatif, pengambilan data lapangan, wawancara '
+         'terstruktur, survei ekologi, analisis data perikanan, pengolahan data statistik, '
+         'QGIS, Analyst Data Software for Fisheries, Excel, Word, PowerPoint, kajian pustaka '
+         'ilmiah, dan analisis sistem sosial-ekologi.'),
+    dict(nama='Aidil Saputra', institusi='Institut Pertanian Bogor',
+         bidang='Marine Science, GIS, Coastal Ecosystem, Blue Carbon',
+         jam='15-20 Hours', daftar='26 Nov 2026',
+         pengalaman='Keahlian teknis pada penginderaan jauh dan analisis geospasial, dengan '
+         'minat riset pada penilaian blue carbon ekosistem mangrove. Melakukan prapemrosesan '
+         'citra optik di QGIS dan data SAR di ESA SNAP, mengolah LiDAR point cloud di R, dan '
+         'membangun model machine learning di Python untuk menaksir above-ground carbon dan '
+         'menghasilkan peta karbon spasial. Memahami GNSS RTK serta survei dan pemetaan '
+         'berbasis drone untuk pengambilan data lapangan. Bekerja sama dengan BRIN untuk '
+         'penilaian blue carbon, pemantauan ekosistem, dan konservasi pesisir.'),
+]
+
+MAGANG = [
+    dict(nama='Raziq Aldin', kampus='Universitas Padjadjaran',
+         prodi='Marine Tropical Fisheries', ipk='3,70',
+         pembimbing='Buntora Pasaribu, Ph.D', topik='Microplastic',
+         mulai='2026-12-01', durasi='6 Bulan', durasi_bulan=6, daftar='20 Nov 2026',
+         motivasi='Tertarik pada konservasi laut dan lingkungan. Sebelumnya meneliti '
+         'mikroplastik pada berbagai kedalaman sedimen mangrove, dan ingin mendalami '
+         'topik mikroplastik lebih jauh.'),
+    dict(nama='Muhammad Afiq Daniel Wee bin Muhammad Wee',
+         kampus='National University of Malaysia (UKM)', prodi='Marine Science',
+         ipk='3,70', pembimbing='Dr Muhammad Syafiq Bin Musa',
+         topik='Sharks / Microplastics', mulai='2026-03-01', durasi='6 Bulan',
+         durasi_bulan=6, daftar='22 Nov 2026',
+         motivasi='Surat motivasinya ditujukan kepada TRACC, bukan Torgas, dan seluruhnya '
+         'membahas restorasi terumbu karang, riset penyu, dan pengelolaan hatchery di '
+         'organisasi tersebut. Menyebut pengalaman sebagai animal keeper di Underwater '
+         'World Langkawi dan hobi scuba diving. Isi suratnya tidak menyinggung Torgas sama '
+         'sekali.'),
+    dict(nama='[Kolom nama terisi alamat email]', kampus='Universitas Diponegoro',
+         prodi='Chemistry', ipk='3,63',
+         pembimbing='Nor Basid Adiwibawa Prasetya, S.Si., M.Sc., Ph.D.',
+         topik='Microplastics, wastewater monitoring, carbon storage dan radiocarbon dating',
+         mulai='2027-01-04', durasi='1 Bulan', durasi_bulan=1, daftar='22 Nov 2026',
+         motivasi='Mahasiswa S1 Kimia Universitas Diponegoro, ingin memperdalam pengetahuan '
+         'dan pengalaman langsung pada riset energi terbarukan, khususnya pemanfaatan '
+         'biomassa dan teknologi energi berkelanjutan.'),
+    dict(nama='Dali Nur Amarullah', kampus='Universitas Brawijaya',
+         prodi='Fisheries', ipk='3,92', pembimbing='Prof. Dr. Ir. Maftuch, MP.',
+         topik='Penyakit ikan dan lingkungan', mulai='2026-11-30', durasi='3 Bulan',
+         durasi_bulan=3, daftar='23 Nov 2026',
+         motivasi='Ingin memperluas pengetahuan dan pengalaman praktis pada kesehatan ikan, '
+         'penyakit akuatik, dan pengelolaan lingkungan. Berharap bisa menyumbang keterampilan '
+         'riset dan mempelajari teknologi baru.'),
+    dict(nama='Yuniar Wahyuningsih', kampus='Universitas Diponegoro',
+         prodi='Biotechnology', ipk='3,89', pembimbing='(tidak diisi)',
+         topik='Marine Biosystem Engineering', mulai='2026-12-01', durasi='6 Bulan',
+         durasi_bulan=6, daftar='23 Nov 2026',
+         motivasi='Sarjana Bioteknologi dengan dasar mikrobiologi, riset laboratorium, '
+         'kultivasi mikroba, dan analisis eksperimental. Tertarik pada Marine Biosystem '
+         'Engineering karena membuka peluang menggali potensi sumber daya hayati laut dan '
+         'mikroorganisme. Pengalaman riset sebelumnya mencakup isolasi mikroba, ekstraksi '
+         'senyawa bioaktif, dan pengembangan produk skala laboratorium.'),
+    dict(nama='Eva Fidellia', kampus='Universitas Cenderawasih', prodi='Geofisika',
+         ipk='3,69', pembimbing='(tidak diisi)', topik='Reklamasi lahan pascatambang',
+         mulai='2027-02-05', durasi='3 Bulan', durasi_bulan=3, daftar='23 Nov 2026',
+         motivasi='Tertarik pada perencanaan reklamasi lahan pascatambang yang menuntut '
+         'geokimia dan ilmu lingkungan, sebagai jalan menuju sistem industri yang lebih maju '
+         'dan mengurangi dampak buruk industri pertambangan Indonesia.'),
+    dict(nama='Hazrina Annisafitri', kampus='Universitas Pertahanan',
+         prodi='Manajemen Pertahanan', ipk='(tidak diisi)', pembimbing='(tidak diisi)',
+         topik='Early warning system pencemaran air dan dampaknya pada kesehatan',
+         mulai='2026-12-01', durasi='6 Bulan', durasi_bulan=6, daftar='23 Nov 2026',
+         motivasi='Lulusan kesehatan masyarakat dengan pengalaman sebagai WASH Officer: '
+         'edukasi sanitasi, mendorong kepemilikan jamban sehat, evaluasi akses air bersih, '
+         'dan pemetaan kerentanan komunitas terhadap penyakit berbasis lingkungan. Ingin '
+         'mempelajari penilaian pencemaran air sampai pengelolaannya, serta mengembangkan '
+         'riset early warning system pencemaran air dan dampaknya pada kesehatan masyarakat.'),
+    dict(nama='Nabila Evita Widyaningrum', kampus='Universitas Brawijaya',
+         prodi='Marine Science', ipk='3,61', pembimbing='(tidak diisi)',
+         topik='Analisis lingkungan dan konservasi pesisir dan laut',
+         mulai='2027-01-11', durasi='6 Bulan', durasi_bulan=6, daftar='25 Nov 2026',
+         motivasi='Ingin menerapkan latar Ilmu Kelautan pada riset energi nyata. Selama '
+         'kuliah memperoleh pengalaman analisis data dan pemantauan lingkungan berbasis '
+         'satelit, dan merasa keterampilan itu sejalan dengan kerja analisis berbasis data '
+         'untuk riset ocean hydrology.'),
+]
+
+# Konteks saja, bukan bagian dari pemetaan.
+DITERIMA = [
+    dict(nama='Zaidan Rafi Fadhlih', mulai='2026-07-09', durasi_bulan=6),
+    dict(nama='Muhammad Ridho Fazli Rabbani', mulai='2026-08-17', durasi_bulan=6),
+    dict(nama='Berry Dzaikra Suherman Hibatullah', mulai='2026-09-01', durasi_bulan=6),
+    dict(nama='Prima Ardhito Rheza Gunawan', mulai='2026-09-07', durasi_bulan=6),
+]
+
+# Hasil pencocokan nama dengan 561 lamaran Career (lihat silang.py).
+SILANG = {
+    'livson': ['CB'],
+    'Luthfianza Muhammad Danish': ['OH', 'WI'],
+    'Nur Fatimah Suryaningtyas': ['OH'],
+    'Nakhla Nafiza Nathaniela': ['OH', 'OH'],
+    'Fitria Afridiani': ['BC'],
+    'Aidil Saputra': ['OH'],
+    'Raziq Aldin': ['MR'],
+    'Hazrina Annisafitri': ['WI'],
+    'Nabila Evita Widyaningrum': ['OH'],
+}
+
+# Pelamar Career yang sudah dinyatakan diterima oleh founder.
+CAREER_DITERIMA = {'Raziq Aldin'}
+
+NAMA_POSISI = {
+    'OH': 'Ocean Hydrology', 'MR': 'Microplastics Research',
+    'GM': 'Genetics and Metabolomics', 'BC': 'Blue Carbon',
+    'HE': 'Heavy Metals', 'MB': 'Marine Biosystem Engineering',
+    'WI': 'Wastewater Instrumentation', 'CB': 'Coral Reef Biogeochemistry',
+}
