@@ -46,6 +46,11 @@ const LAB_SECTIONS = [
            di dalam array ini, bukan angka pada id. Penomoran jadi tidak
            berurutan, tapi id lama tetap menunjuk orang yang sama. */
         id: "lt-6",
+        /* DIARSIPKAN 14 Des 2026 atas permintaan Mahdan. Datanya sengaja
+           TIDAK dihapus: hapus satu baris `tampilkan: false` di bawah
+           dan orangnya kembali tampil persis seperti semula, lengkap
+           dengan foto-fotonya. */
+        tampilkan: false,
         name: "Ingghrid Ranesti Clarita Hadi, S.Si., M.Si.",
         role: "Head of Torgas Laboratory",
         /* `focus` dan `cvPdf` dikosongkan: tidak ada keterangan bidang
